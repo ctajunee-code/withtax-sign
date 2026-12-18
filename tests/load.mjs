@@ -17,3 +17,5 @@ export function loadBackend(files, globals = {}) {
 }
 
 export const ROOT = root;
+
+export const plain = (x) => JSON.parse(JSON.stringify(x));

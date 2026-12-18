@@ -91,6 +91,13 @@ function fillTemplate(html, values, opts) {
   });
 }
 
+function fmtKst(d) {
+  var k = new Date(d.getTime() + KST_MS);
+  function p(n) { return (n < 10 ? '0' : '') + n; }
+  return k.getUTCFullYear() + '-' + p(k.getUTCMonth() + 1) + '-' + p(k.getUTCDate()) + ' ' +
+    p(k.getUTCHours()) + ':' + p(k.getUTCMinutes()) + ':' + p(k.getUTCSeconds());
+}
+
 function kakaoMessage(c, url) {
   return [
     '[세무법인 위드택스] 전자계약 안내',

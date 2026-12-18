@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadBackend } from './load.mjs';
+import { loadBackend, plain } from './load.mjs';
 
 const g = loadBackend(['core.js']);
 const KST = (s) => new Date(s + '+09:00');
@@ -51,7 +51,7 @@ test('find excludes 대면, signed, expired, locked', () => {
     { ...base, no: '6', name: '김철수' },
     { ...base, no: '7', phone: '010-1111-9999' },
   ];
-  assert.deepEqual(g.findByNameAndLast4(list, '홍 길동', '2222', now).map((c) => c.no), ['1']);
+  assert.deepEqual(plain(g.findByNameAndLast4(list, '홍 길동', '2222', now).map((c) => c.no)), ['1']);
 });
 
 test('fillTemplate_escapes', () =>
@@ -63,6 +63,8 @@ test('fillTemplate keep keys left in place', () =>
   assert.equal(g.fillTemplate('{{상호}} {{소재지}}', { 상호: 'A' }, { keep: ['소재지'] }), 'A {{소재지}}'));
 test('fillTemplate numbers and & quotes', () =>
   assert.equal(g.fillTemplate('{{a}}', { a: 'A&"B\'' }), 'A&amp;&quot;B&#39;'));
+
+test('fmtKst', () => assert.equal(g.fmtKst(new Date('2026-12-18T15:00:05Z')), '2026-12-19 00:00:05'));
 
 test('kakaoMessage has link and fallback', () => {
   const m = g.kakaoMessage({ company: '한빛상사' }, 'https://sign.withtax.co.kr/?t=abc');

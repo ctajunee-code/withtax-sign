@@ -1,0 +1,117 @@
+// 테스트용 가짜 구글 서비스. 실제 API 중 이 프로젝트가 쓰는 부분만.
+import crypto from 'node:crypto';
+
+export function fakeSpreadsheet(tabs = {}) {
+  const sheets = {};
+  function makeSheet(name, data) {
+    const s = {
+      name, data,
+      insertedCheckboxes: [],
+      getName: () => name,
+      getLastRow: () => s.data.length,
+      getLastColumn: () => Math.max(0, ...s.data.map((r) => r.length)),
+      getDataRange: () => ({ getValues: () => s.data.map((r) => r.slice()) }),
+      getRange: (r, c, h = 1, w = 1) => ({
+        getValues: () => Array.from({ length: h }, (_, i) =>
+          Array.from({ length: w }, (_, j) => ((s.data[r - 1 + i] || [])[c - 1 + j] ?? ''))),
+        setValues: (vals) => vals.forEach((row, i) => row.forEach((v, j) => {
+          while (s.data.length < r + i) s.data.push([]);
+          s.data[r - 1 + i][c - 1 + j] = v;
+        })),
+        setValue: (v) => { while (s.data.length < r) s.data.push([]); s.data[r - 1][c - 1] = v; },
+        insertCheckboxes: () => { s.insertedCheckboxes.push([r, c, h, w]); },
+      }),
+      appendRow: (row) => { s.data.push(row.slice()); },
+      deleteRow: (r) => { s.data.splice(r - 1, 1); },
+      setFrozenRows: () => {},
+      hideColumns: () => {},
+    };
+    return s;
+  }
+  for (const [n, d] of Object.entries(tabs)) sheets[n] = makeSheet(n, d);
+  const ss = {
+    sheets,
+    getSheetByName: (n) => sheets[n] || null,
+    insertSheet: (n) => (sheets[n] = makeSheet(n, [])),
+  };
+  return { getActiveSpreadsheet: () => ss, ss };
+}
+
+export function fakeUtilities() {
+  return {
+    DigestAlgorithm: { SHA_256: 'sha256' },
+    Charset: { UTF_8: 'utf8' },
+    computeDigest: (alg, data) => {
+      const buf = crypto.createHash('sha256').update(Buffer.from(typeof data === 'string' ? Buffer.from(data, 'utf8') : data)).digest();
+      return Array.from(buf).map((b) => (b > 127 ? b - 256 : b)); // Apps Script는 부호 있는 바이트
+    },
+    getUuid: () => crypto.randomUUID(),
+    base64Encode: (bytes) => Buffer.from(bytes.map((b) => b & 255)).toString('base64'),
+    base64Decode: (s) => Array.from(Buffer.from(s, 'base64')).map((b) => (b > 127 ? b - 256 : b)),
+    newBlob: (data, mime, name) => fakeBlob(typeof data === 'string' ? Buffer.from(data, 'utf8') : Buffer.from(data.map((b) => b & 255)), mime, name),
+    formatDate: () => { throw new Error('use fmtKst'); },
+  };
+}
+
+export function fakeBlob(buf, mime, name) {
+  const b = {
+    buf, mime, name,
+    getBytes: () => Array.from(b.buf).map((x) => (x > 127 ? x - 256 : x)),
+    getDataAsString: () => b.buf.toString('utf8'),
+    getContentType: () => b.mime,
+    getName: () => b.name,
+    setName: (n) => { b.name = n; return b; },
+    // 가짜 PDF 변환: 'PDF:' 접두사 + 원본 HTML
+    getAs: (m) => fakeBlob(Buffer.concat([Buffer.from('PDF:'), b.buf]), m, b.name),
+  };
+  return b;
+}
+
+export function fakeCache() {
+  const store = new Map();
+  const cache = {
+    store,
+    get: (k) => (store.has(k) ? store.get(k) : null),
+    put: (k, v) => { store.set(k, String(v)); },
+    remove: (k) => { store.delete(k); },
+  };
+  return { getScriptCache: () => cache, cache };
+}
+
+export function fakeMail() {
+  const sent = [];
+  return { sent, sendEmail: (o) => { sent.push(o); } };
+}
+
+export function fakeLock() {
+  return { getScriptLock: () => ({ waitLock: () => {}, tryLock: () => true, releaseLock: () => {} }) };
+}
+
+export function fakeDrive() {
+  const folders = {};
+  let seq = 0;
+  function makeFolder(id, name) {
+    const f = {
+      id, name, files: [], children: {},
+      getId: () => id,
+      getFoldersByName: (n) => {
+        const list = f.children[n] ? [f.children[n]] : [];
+        let i = 0;
+        return { hasNext: () => i < list.length, next: () => list[i++] };
+      },
+      createFolder: (n) => { const c = makeFolder('F' + ++seq, n); f.children[n] = c; folders[c.id] = c; return c; },
+      createFile: (blob) => {
+        const file = { id: 'D' + ++seq, blob, getId: () => file.id, getUrl: () => 'https://drive/' + file.id, getName: () => blob.getName(), getBlob: () => blob };
+        f.files.push(file); files[file.id] = file; return file;
+      },
+    };
+    return f;
+  }
+  const files = {};
+  folders.ROOT = makeFolder('ROOT', '전자계약');
+  return {
+    folders, files,
+    getFolderById: (id) => { if (!folders[id]) throw new Error('no folder ' + id); return folders[id]; },
+    getFileById: (id) => { if (!files[id]) throw new Error('no file ' + id); return files[id]; },
+  };
+}

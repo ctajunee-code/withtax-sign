@@ -9,6 +9,7 @@ function onOpen() {
     .addItem('다시 보내기 (새 링크)', 'resendActiveRow')
     .addSeparator()
     .addItem('시트 준비 (처음 1회)', 'setupSheets')
+    .addItem('기본 양식 넣기 / 업데이트', 'installDefaultTemplates')
     .addToUi();
 }
 

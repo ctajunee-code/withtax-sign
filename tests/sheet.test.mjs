@@ -104,3 +104,11 @@ test('logEvent appends KST time row', () => {
   assert.deepEqual(plain(last.slice(0, 3)), ['2026-12-18 10:02:03', '111111', '열람']);
   assert.match(last[3], /iPhone/);
 });
+
+test('setupSheets prefills setting keys once', () => {
+  const { g, ss } = setup();
+  g.setupSheets();
+  const keys = ss.sheets['설정'].data.slice(1).map((r) => r[0]);
+  assert.deepEqual(plain(keys), ['pdfFolderId', 'sealFileId', 'notifyEmails', 'validDays', 'CMS업체']);
+  assert.equal(ss.sheets['설정'].data[4][1], 7);
+});

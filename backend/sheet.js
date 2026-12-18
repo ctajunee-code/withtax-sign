@@ -28,6 +28,10 @@ function setupSheets() {
       s.getRange(1, 1, 1, d[1].length).setValues([d[1]]);
       s.setFrozenRows(1);
     }
+    if (d[0] === TAB_SETTINGS && s.getLastRow() === 1) {
+      [['pdfFolderId', ''], ['sealFileId', ''], ['notifyEmails', ''], ['validDays', 7], ['CMS업체', '']]
+        .forEach(function (r) { s.appendRow(r); });
+    }
     if (d[0] === TAB_CONTRACTS) {
       // 문서 체크박스 3열 (2~1000행)
       s.getRange(2, 2, 999, 3).insertCheckboxes();

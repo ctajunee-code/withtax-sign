@@ -91,6 +91,11 @@ function fillTemplate(html, values, opts) {
   });
 }
 
+function fmtMoney(v) {
+  var d = String(v == null ? '' : v).replace(/[^\d]/g, '');
+  return d ? d.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : String(v || '');
+}
+
 function fmtKst(d) {
   var k = new Date(d.getTime() + KST_MS);
   function p(n) { return (n < 10 ? '0' : '') + n; }

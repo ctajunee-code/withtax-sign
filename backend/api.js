@@ -42,11 +42,6 @@ function doPost(e) {
   }
 }
 
-function fmtMoney_(v) {
-  var d = String(v == null ? '' : v).replace(/[^\d]/g, '');
-  return d ? d.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : String(v || '');
-}
-
 // 계약 상태 확인 (서명 가능 여부)
 function checkOpen_(c) {
   if (!c) return fail_('NOT_FOUND', '계약을 찾을 수 없습니다. 담당자에게 문의해 주세요.');
@@ -82,7 +77,7 @@ function buildView_(c) {
   var settings = readSettings();
   var shown = {};
   Object.keys(vals).forEach(function (k) { shown[k] = vals[k]; });
-  shown['월보수'] = fmtMoney_(vals['월보수']);
+  shown['월보수'] = fmtMoney(vals['월보수']);
   shown['계약일'] = '(서명하는 날짜가 자동으로 들어갑니다)';
   shown['서명이미지'] = '<span class="sig-placeholder">(서명)</span>';
   shown['직인이미지'] = '<span class="sig-placeholder">(인)</span>';

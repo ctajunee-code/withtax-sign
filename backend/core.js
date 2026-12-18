@@ -32,6 +32,17 @@ function newToken(randBytes) {
   return out;
 }
 
+// 시트 칸 값 → 글자. 구글시트가 「2027-01」을 날짜로 바꿔도 원래 모양으로 되돌린다 (한국시간 기준)
+function cellText(v, field) {
+  if (Object.prototype.toString.call(v) === '[object Date]') {
+    var d = new Date(v.getTime() + KST_MS);
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    var ym = d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1);
+    return /월$/.test(String(field || '')) ? ym : ym + '-' + p(d.getUTCDate());
+  }
+  return v == null ? '' : String(v).trim();
+}
+
 function normName(s) {
   return String(s == null ? '' : s).replace(/\s+/g, '').toLowerCase();
 }

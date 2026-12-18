@@ -49,7 +49,7 @@ function buildSnapshot_(o) {
   var digits = str_(o['휴대폰']).replace(/\D/g, '');
   if (digits.length < 10 || digits.length > 11) throw new Error('휴대폰 번호를 확인해 주세요: ' + o['휴대폰']);
   var values = {};
-  staffFields.forEach(function (f) { if (BASE_STAFF_FIELDS.indexOf(f) < 0) values[f] = str_(o[f]).trim(); });
+  staffFields.forEach(function (f) { if (BASE_STAFF_FIELDS.indexOf(f) < 0) values[f] = cellText(o[f], f); });
   return { docs: docs, snapshot: { values: values, templates: templates } };
 }
 

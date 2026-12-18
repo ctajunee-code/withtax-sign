@@ -16,7 +16,7 @@ const TEMPLATES = [
     staff: '', customer: '', consents: 'privacy', enabled: '예' },
 ];
 
-const parts = ['core.js', 'sheet.js', 'api.js', 'finish.js', 'admin.js', 'install.js'].map((f) => rd('backend/' + f));
+const parts = ['core.js', 'sheet.js', 'api.js', 'finish.js', 'admin.js', 'staff.js', 'self.js', 'install.js'].map((f) => rd('backend/' + f));
 const defaults = TEMPLATES.map(({ file, ...t }) => ({ ...t, html: file ? rd('templates/' + file) : '' }));
 
 const out = [

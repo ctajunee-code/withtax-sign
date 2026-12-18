@@ -60,7 +60,7 @@ test('open with correct last4 returns view and marks 열람', () => {
   assert.equal(r.ok, true);
   assert.equal(r.view.no, '111111');
   assert.deepEqual(r.view.docs.map((d) => d.id), ['기장계약서', 'CMS동의서']);
-  assert.ok(r.view.docs[0].html.includes('200,000'));
+  assert.equal(r.view.prefill.월보수, '200,000'); // 보수는 고객이 고칠 수 있는 칸으로, 보낸 금액이 미리 채워짐
   assert.ok(r.view.docs[0].html.includes('{{소재지}}')); // 고객 칸은 그대로 남김
   assert.ok(r.view.privacyHtml.includes('효성CMS'));
   assert.equal(r.view.prefill.CMS사업자번호, '123-45-67890');
@@ -71,8 +71,8 @@ test('open with correct last4 returns view and marks 열람', () => {
 test('open uses snapshot, not later sheet edits', () => {
   const { g, call } = setup([row({ 월보수: '999999' })]);
   const r = call({ action: 'open', token: 'TOK1', last4: '2222' });
-  assert.ok(r.view.docs[0].html.includes('200,000'));
-  assert.ok(!r.view.docs[0].html.includes('999,999'));
+  assert.equal(r.view.prefill.월보수, '200,000');
+  assert.ok(r.view.docs[0].html.includes('한빛상사'));
 });
 
 test('open wrong last4 counts and 5th locks + mails staff', () => {

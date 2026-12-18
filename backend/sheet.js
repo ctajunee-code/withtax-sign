@@ -7,7 +7,7 @@ var TAB_LOG = '기록';
 
 var COLS = ['계약번호', '기장계약서', 'CMS동의서', '용역계약서', '상호', '사업자번호', '대표자', '휴대폰',
   '월보수', '기장개시월', '업무범위', '작성방식', '담당직원', '상태', '링크', '발송일', '만료일', '서명일시',
-  'PDF링크', '문서해시', '계좌', '소재지', '토큰', '스냅샷', '실패횟수', '잠금'];
+  'PDF링크', '문서해시', '계좌', '소재지', '토큰', '스냅샷', '실패횟수', '잠금', '대기파일'];
 var HIDDEN_FROM = '토큰'; // 이 열부터 끝까지 숨김 (내부용)
 var TEMPLATE_COLS = ['양식ID', '이름', '버전', '본문HTML', '직원입력칸', '고객입력칸', '동의', '사용여부'];
 var SETTING_COLS = ['키', '값'];
@@ -27,6 +27,9 @@ function setupSheets() {
     if (s.getLastRow() === 0) {
       s.getRange(1, 1, 1, d[1].length).setValues([d[1]]);
       s.setFrozenRows(1);
+    } else if (s.getLastColumn() < d[1].length) {
+      // 열이 새로 생긴 경우 머리줄만 채움 (기존 내용은 그대로)
+      s.getRange(1, 1, 1, d[1].length).setValues([d[1]]);
     }
     if (d[0] === TAB_SETTINGS && s.getLastRow() === 1) {
       [['pdfFolderId', ''], ['sealFileId', ''], ['notifyEmails', ''], ['validDays', 7], ['CMS업체', '']]
@@ -73,6 +76,7 @@ function rowToContract_(r, rowNo) {
     snapshot: snap,
     failCount: Number(o['실패횟수']) || 0,
     locked: bool_(o['잠금']),
+    pendingFile: str_(o['대기파일']),
   };
 }
 

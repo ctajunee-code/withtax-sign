@@ -103,7 +103,7 @@ export function fakeDrive() {
       },
       createFolder: (n) => { const c = makeFolder('F' + ++seq, n); f.children[n] = c; folders[c.id] = c; return c; },
       createFile: (blob) => {
-        const file = { id: 'D' + ++seq, blob, getId: () => file.id, getUrl: () => 'https://drive/' + file.id, getName: () => blob.getName(), getBlob: () => blob };
+        const file = { id: 'D' + ++seq, blob, trashed: false, setTrashed: (v) => { file.trashed = v; }, getId: () => file.id, getUrl: () => 'https://drive/' + file.id, getName: () => blob.getName(), getBlob: () => blob };
         f.files.push(file); files[file.id] = file; return file;
       },
     };

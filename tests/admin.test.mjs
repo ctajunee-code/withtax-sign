@@ -98,7 +98,7 @@ test('snapshot freezes values: sheet edit after link does not change open view',
   const tok = g.getContractBy('no', r.no).token;
   const res = JSON.parse(g.doPost({ postData: { contents: JSON.stringify({ action: 'open', token: tok, last4: '2222' }) } }).getContent());
   assert.equal(res.ok, true);
-  assert.ok(res.view.docs[0].html.includes('200,000'));
+  assert.equal(res.view.prefill.월보수, '200,000');
 });
 
 test('date cells from Sheets become YYYY-MM (월 fields) or YYYY-MM-DD', () => {

@@ -57,7 +57,15 @@ function doPost(e) {
   var req;
   try { req = JSON.parse(e.postData.contents); } catch (err) { return json_(fail_('BAD_REQUEST', '잘못된 요청입니다.')); }
   try {
-    var h = { open: apiOpen_, lookup: apiLookup_, submit: apiSubmit_, download: apiDownload_ }[req && req.action];
+    var h = {
+      open: apiOpen_, lookup: apiLookup_, submit: apiSubmit_, download: apiDownload_,
+      // 직원 기능은 staff.js 에 있음 (부를 때 찾음)
+      staffLogin: function (r) { return apiStaffLogin_(r); }, staffLogout: function (r) { return apiStaffLogout_(r); },
+      staffForm: function (r) { return apiStaffForm_(r); }, staffCreate: function (r) { return apiStaffCreate_(r); },
+      staffList: function (r) { return apiStaffList_(r); },
+      staffConfirm: function (r) { return apiStaffConfirm_(r); }, staffReject: function (r) { return apiStaffReject_(r); },
+      selfStart: function (r) { return apiSelfStart_(r); },
+    }[req && req.action];
     if (!h) return json_(fail_('BAD_REQUEST', '잘못된 요청입니다.'));
     return json_(h(req));
   } catch (err) {
@@ -108,16 +116,19 @@ function buildView_(c) {
   shown['CMS업체'] = settings.cmsCompany || 'CMS 업체';
   var docs = c.docs.filter(function (d) { return tpls[d]; }).map(function (d) {
     var t = tpls[d];
+    // 보수는 바뀔 수 있어 고객도 고칠 수 있게 입력칸으로 보여 줌 (바꾸면 직원 확인 후 확정)
+    var fields = (t.customerFields || []).slice();
+    if (/\{\{\s*월보수\s*\}\}/.test(t.html) && fields.indexOf('월보수') < 0) fields.unshift('월보수');
     return {
-      id: d, name: t.name, consents: t.consents || [], customerFields: t.customerFields || [],
-      html: fillTemplate(t.html, shown, { raw: ['서명이미지', '직인이미지'], keep: t.customerFields || [] }),
+      id: d, name: t.name, consents: t.consents || [], customerFields: fields,
+      html: fillTemplate(t.html, shown, { raw: ['서명이미지', '직인이미지'], keep: fields }),
     };
   });
   var p = tpls[PRIVACY_DOC];
   return {
-    no: c.no, company: c.company, method: c.method, docs: docs,
+    no: c.no, company: c.company, method: c.method, docs: docs, self: c.method === '고객작성',
     privacyHtml: p ? fillTemplate(p.html, shown) : '',
-    prefill: { CMS사업자번호: vals['사업자번호'] || '', 수금시작연월: vals['기장개시월'] || '', 예금주: '' },
+    prefill: { CMS사업자번호: vals['사업자번호'] || '', 수금시작연월: vals['기장개시월'] || '', 예금주: '', 월보수: fmtMoney(vals['월보수']) },
   };
 }
 
@@ -187,17 +198,21 @@ function apiSubmit_(req) {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    var c;
-    if (req.ticket) {
+    var c, selfTicket = '';
+    if (req.selfTicket) {
+      selfTicket = String(req.selfTicket);
+      c = getSelfContract_(selfTicket);
+      if (!c) return fail_('EXPIRED', '시간이 지나 다시 작성이 필요합니다. 처음부터 다시 들어와 주세요.');
+    } else if (req.ticket) {
       var no = CacheService.getScriptCache().get('ticket:' + req.ticket);
       if (!no) return fail_('EXPIRED', '시간이 지나 다시 확인이 필요합니다. 처음부터 다시 들어와 주세요.');
       c = getContractBy('no', no);
     } else {
       c = getContractBy('token', req.token);
     }
-    var bad = checkOpen_(c);
+    var bad = selfTicket ? null : checkOpen_(c);
     if (bad) return bad;
-    if (!req.ticket) {
+    if (!req.ticket && !selfTicket) {
       var wrong = verifyTokenLast4_(c, req.last4, req.device);
       if (wrong) return wrong;
     }
@@ -211,9 +226,22 @@ function apiSubmit_(req) {
     if (!validSignature_(png)) return fail_('SIGNATURE_REQUIRED', '서명을 해 주세요.');
     var email = String(req.email || '').trim();
     if (email && !EMAIL_RE.test(email)) return fail_('INVALID_EMAIL', '이메일 주소를 확인해 주세요. (받지 않으시려면 비워 두세요)');
-    try { cleanDownloads_(); } catch (e) { logEvent('정리실패', c.no, { error: String(e) }, now_()); }
     var clean = {};
     requiredFields_(c).forEach(function (k) { clean[k] = String(inputs[k]).trim(); });
+    // 보수: 고객이 고쳤으면 직원 확인 후 확정
+    var feeBefore = String(((c.snapshot || {}).values || {})['월보수'] || '').replace(/\D/g, '');
+    var changed = false;
+    if (inputs['월보수'] != null && String(inputs['월보수']).trim() !== '') {
+      var fee = String(inputs['월보수']).replace(/\D/g, '');
+      if (!fee || Number(fee) <= 0) return fail_('FIELD_REQUIRED', '월 보수 금액을 확인해 주세요.', { fields: ['월보수'] });
+      clean['월보수'] = fee;
+      changed = fee !== feeBefore;
+    }
+    if (selfTicket || changed) {
+      if (!email) return fail_('EMAIL_REQUIRED', '담당자 확인 후 계약서를 보내 드릴 이메일 주소를 적어 주세요.');
+      return savePending_(c, clean, png, email, String(req.device || ''), selfTicket);
+    }
+    try { cleanDownloads_(); } catch (e) { logEvent('정리실패', c.no, { error: String(e) }, now_()); }
     var res = finishContract(c, clean, png, email, String(req.device || ''), now_());
     var dl = newToken(gsRandBytes);
     PropertiesService.getScriptProperties().setProperty('dl:' + dl, JSON.stringify({

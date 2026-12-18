@@ -8,6 +8,7 @@ function onOpen() {
     .addItem('계약 링크 만들기', 'createLinkForActiveRow')
     .addItem('다시 보내기 (새 링크)', 'resendActiveRow')
     .addSeparator()
+    .addItem('직원 비밀번호 정하기', 'setStaffPasswordMenu')
     .addItem('시트 준비 (처음 1회)', 'setupSheets')
     .addItem('기본 양식 넣기 / 업데이트', 'installDefaultTemplates')
     .addToUi();
@@ -32,7 +33,7 @@ function setRow_(rowNo, patch) {
 }
 
 // 행 검증 + 스냅샷 만들기. 문제가 있으면 직원이 고칠 수 있는 문장으로 예외.
-function buildSnapshot_(o) {
+function buildSnapshot_(o, opts) {
   var docs = DOC_ORDER.filter(function (d) { return bool_(o[d]); });
   if (!docs.length) throw new Error('작성할 문서를 1개 이상 체크해 주세요.');
   var templates = {};
@@ -45,7 +46,7 @@ function buildSnapshot_(o) {
   });
   var missing = staffFields.filter(function (f) { return !str_(o[f]).trim(); });
   if (missing.length) throw new Error('빈 칸을 채워 주세요: ' + missing.join(', '));
-  if (METHODS.indexOf(str_(o['작성방식']).trim()) < 0) throw new Error('작성방식은 「비대면」 또는 「대면」으로 적어 주세요.');
+  if (((opts && opts.methods) || METHODS).indexOf(str_(o['작성방식']).trim()) < 0) throw new Error('작성방식은 「비대면」 또는 「대면」으로 적어 주세요.');
   var digits = str_(o['휴대폰']).replace(/\D/g, '');
   if (digits.length < 10 || digits.length > 11) throw new Error('휴대폰 번호를 확인해 주세요: ' + o['휴대폰']);
   var values = {};

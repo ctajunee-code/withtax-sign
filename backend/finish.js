@@ -41,7 +41,8 @@ function koreanDate_(now) {
 }
 
 function auditPageHtml(o) {
-  var verify = o.method === '대면' ? '대면 (담당 ' + o.staff + ')' : '휴대폰 뒷자리 확인 (비대면)';
+  var verify = o.method === '대면' ? '대면 (담당 ' + o.staff + ')'
+    : o.method === '고객작성' ? '고객 직접 작성 (위드택스 담당자 확인 후 확정)' : '휴대폰 뒷자리 확인 (비대면)';
   var rows = [
     ['계약번호', o.no], ['문서', o.docName + ' (' + o.version + ')'], ['서명 일시 (한국시간)', o.signedAt],
     ['작성 방식 / 본인확인', verify], ['기기 정보', o.device || '-'], ['본문 확인값 (SHA-256)', o.bodyHash],

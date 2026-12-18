@@ -1,0 +1,9 @@
+{
+  "name": "withtax-sign",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/",
+    "build": "node tools/build_gs.mjs"
+  }
+}

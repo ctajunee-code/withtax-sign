@@ -47,7 +47,7 @@ const row = (o = {}) => ({
   스냅샷: JSON.stringify(SNAP), 실패횟수: 0, 잠금: false, ...o,
 });
 
-const PNG = 'data:image/png;base64,' + 'A'.repeat(400);
+const PNG = 'data:image/png;base64,' + Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), Buffer.alloc(300, 7)]).toString('base64');
 const goodSubmit = (extra = {}) => ({
   action: 'submit', token: 'TOK1', last4: '2222',
   inputs: { 소재지: '서울', 예금주: '홍길동', 계좌번호: '110-123-456789' },
@@ -189,4 +189,52 @@ test('bad json and unknown action', () => {
   const { g, call } = setup([]);
   assert.equal(JSON.parse(g.doPost({ postData: { contents: '{bad' } }).getContent()).code, 'BAD_REQUEST');
   assert.equal(call({ action: 'nope' }).code, 'BAD_REQUEST');
+});
+
+// ---- 최종 검토 반영 ----
+const PNG_HEAD = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+const realPng = 'data:image/png;base64,' + Buffer.concat([PNG_HEAD, Buffer.alloc(300, 7)]).toString('base64');
+
+test('signature injection rejected (quote/HTML after base64)', () => {
+  const { call, finished } = setup([row()]);
+  const evil = realPng + '" ><style>.doc-list{display:none}</style><img src="https://x/';
+  assert.equal(call(goodSubmit({ signaturePng: evil })).code, 'SIGNATURE_REQUIRED');
+  assert.equal(finished.length, 0);
+});
+
+test('signature must be a real PNG and not huge', () => {
+  const { call } = setup([row()]);
+  const notPng = 'data:image/png;base64,' + Buffer.alloc(300, 7).toString('base64');
+  assert.equal(call(goodSubmit({ signaturePng: notPng })).code, 'SIGNATURE_REQUIRED');
+  const huge = 'data:image/png;base64,' + Buffer.concat([PNG_HEAD, Buffer.alloc(600000, 7)]).toString('base64');
+  assert.equal(call(goodSubmit({ signaturePng: huge })).code, 'SIGNATURE_REQUIRED');
+  assert.equal(call(goodSubmit({ signaturePng: realPng })).ok, true);
+});
+
+test('updateContract flushes sheet writes', () => {
+  const { g } = setup([row()]);
+  const SS = g.SpreadsheetApp;
+  const before = SS.flushes;
+  g.updateContract('111111', { 상태: '열람' });
+  assert.ok(SS.flushes > before);
+});
+
+test('invalid email rejected before signing', () => {
+  const { call, finished } = setup([row()]);
+  assert.equal(call(goodSubmit({ signaturePng: realPng, email: 'abc@' })).code, 'INVALID_EMAIL');
+  assert.equal(finished.length, 0);
+});
+
+test('expired download keys are cleaned on submit', () => {
+  const { call, props } = setup([row()]);
+  props.setProperty('dl:old', JSON.stringify({ no: 'x', exp: NOW.getTime() - 1, files: [] }));
+  props.setProperty('dl:live', JSON.stringify({ no: 'y', exp: NOW.getTime() + 1000, files: [] }));
+  assert.equal(call(goodSubmit({ signaturePng: realPng })).ok, true);
+  assert.equal(props.getProperty('dl:old'), null);
+  assert.ok(props.getProperty('dl:live'));
+});
+
+test('lookup ticket lasts 60 minutes', () => {
+  const { g } = setup([]);
+  assert.equal(g.TICKET_SECONDS, 3600);
 });

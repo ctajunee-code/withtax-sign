@@ -102,6 +102,8 @@ function updateContract(no, patch) {
     if (col < 0) throw new Error('없는 열: ' + k);
     s.getRange(c.row, col + 1).setValue(patch[k]);
   });
+  // Apps Script는 쓰기를 모아 두므로, 잠금을 풀기 전에 다른 요청이 새 값을 읽도록 바로 반영
+  SpreadsheetApp.flush();
 }
 
 function splitList_(v) {

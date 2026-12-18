@@ -40,3 +40,8 @@ test('build produces syntactically valid Code.gs with all parts', () => {
   assert.equal(gj.staff, '상호, 사업자번호, 대표자, 월보수, 기장개시월, 업무범위');
   assert.ok(fs.existsSync(path.join(ROOT, 'dist', 'admin_dialog.html')));
 });
+
+test('staff dialog loads QR library with integrity hash', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'backend', 'admin_dialog.html'), 'utf8');
+  assert.match(h, /qrcode-generator@1\.4\.4\/qrcode\.js" integrity="sha384-8FWZA6BGMXhsfO\+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE\/NIAkl9z2k" crossorigin="anonymous"/);
+});

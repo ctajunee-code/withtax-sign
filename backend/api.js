@@ -3,10 +3,34 @@
 var MSG_NOT_FOUND = '진행 중인 계약을 찾지 못했습니다. 이름과 번호를 확인하시거나 담당자에게 문의해 주세요.';
 var MAX_TOKEN_FAILS = 5;
 var GLOBAL_FAIL_LIMIT = 50;      // 1시간 안 직접 입력 조회 실패 허용 수
-var TICKET_SECONDS = 600;        // 직접 입력 조회 후 제출 허용 시간
+var TICKET_SECONDS = 3600;       // 직접 입력 조회 후 제출 허용 시간 (60분)
 var DOWNLOAD_DAYS = 30;
 var PRIVACY_DOC = '개인정보동의';
 var SITE_URL = 'https://sign.withtax.co.kr/';
+var SIG_PREFIX = 'data:image/png;base64,';
+var SIG_MAX_CHARS = 500000;
+var EMAIL_RE = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]+$/;
+
+// 서명 이미지: 순수 base64 PNG만 허용 (따옴표·HTML 삽입 차단)
+function validSignature_(png) {
+  if (typeof png !== 'string' || png.indexOf(SIG_PREFIX) !== 0 || png.length > SIG_MAX_CHARS) return false;
+  var b64 = png.slice(SIG_PREFIX.length);
+  if (b64.length < 100 || !/^[A-Za-z0-9+\/]+=*$/.test(b64)) return false;
+  var head = Utilities.base64Decode(b64.slice(0, 12));
+  var sig = [137, 80, 78, 71, 13, 10, 26, 10];
+  for (var i = 0; i < sig.length; i++) if (((head[i] + 256) % 256) !== sig[i]) return false;
+  return true;
+}
+
+function cleanDownloads_() {
+  var p = PropertiesService.getScriptProperties();
+  var all = p.getProperties();
+  var t = now_().getTime();
+  Object.keys(all).forEach(function (k) {
+    if (k.indexOf('dl:') !== 0) return;
+    try { if (JSON.parse(all[k]).exp < t) p.deleteProperty(k); } catch (e) { p.deleteProperty(k); }
+  });
+}
 
 function now_() { return new Date(); }
 
@@ -184,12 +208,13 @@ function apiSubmit_(req) {
     var missingF = requiredFields_(c).filter(function (k) { return !String(inputs[k] == null ? '' : inputs[k]).trim(); });
     if (missingF.length) return fail_('FIELD_REQUIRED', '입력하지 않은 칸이 있습니다: ' + missingF.join(', '), { fields: missingF });
     var png = String(req.signaturePng || '');
-    if (png.indexOf('data:image/png;base64,') !== 0 || png.length < 'data:image/png;base64,'.length + 100) {
-      return fail_('SIGNATURE_REQUIRED', '서명을 해 주세요.');
-    }
+    if (!validSignature_(png)) return fail_('SIGNATURE_REQUIRED', '서명을 해 주세요.');
+    var email = String(req.email || '').trim();
+    if (email && !EMAIL_RE.test(email)) return fail_('INVALID_EMAIL', '이메일 주소를 확인해 주세요. (받지 않으시려면 비워 두세요)');
+    try { cleanDownloads_(); } catch (e) { logEvent('정리실패', c.no, { error: String(e) }, now_()); }
     var clean = {};
     requiredFields_(c).forEach(function (k) { clean[k] = String(inputs[k]).trim(); });
-    var res = finishContract(c, clean, png, String(req.email || '').trim(), String(req.device || ''), now_());
+    var res = finishContract(c, clean, png, email, String(req.device || ''), now_());
     var dl = newToken(gsRandBytes);
     PropertiesService.getScriptProperties().setProperty('dl:' + dl, JSON.stringify({
       no: c.no, exp: now_().getTime() + DOWNLOAD_DAYS * 86400000,

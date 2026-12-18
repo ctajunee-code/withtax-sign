@@ -63,6 +63,12 @@ function yearFolder_(rootId, now) {
   return it.hasNext() ? it.next() : root.createFolder(y);
 }
 
+// 서명은 이미 끝났으므로 메일 실패가 고객 화면 오류가 되지 않게 기록만 남긴다
+function sendMailSafe_(no, opts, now) {
+  try { MailApp.sendEmail(opts); }
+  catch (e) { logEvent('메일실패', no, { to: opts.to, error: String(e && e.message || e) }, now); }
+}
+
 function finishContract(c, inputs, signaturePng, email, device, now) {
   var settings = readSettings();
   if (!settings.pdfFolderId) throw new Error('설정 탭에 pdfFolderId가 없습니다');
@@ -113,22 +119,20 @@ function finishContract(c, inputs, signaturePng, email, device, now) {
   updateContract(c.no, patch);
   logEvent('서명완료', c.no, { device: device, files: files.map(function (f) { return f.filename; }) }, now);
 
-  if (email) {
-    MailApp.sendEmail({
+  if (email) sendMailSafe_(c.no, {
       to: email, name: '세무법인 위드택스',
       subject: '[세무법인 위드택스] 전자계약 사본 (' + c.company + ')',
       body: c.company + ' 대표님, 전자계약 서명이 완료되었습니다.\n서명한 문서 사본을 첨부해 드립니다.\n\n서명 일시: ' + signedAt +
         '\n계약번호: ' + c.no + '\n\n세무법인 위드택스',
       attachments: files.map(function (f) { return f.blob; }),
-    });
-  }
+  }, now);
   if (settings.notifyEmails.length) {
-    MailApp.sendEmail({
+    sendMailSafe_(c.no, {
       to: settings.notifyEmails.join(','), name: '세무법인 위드택스',
       subject: '[전자계약] 서명완료 - ' + c.company + ' (' + c.no + ')',
       body: '서명이 완료되었습니다.\n\n상호: ' + c.company + '\n계약번호: ' + c.no + '\n서명 일시: ' + signedAt +
         '\n작성 방식: ' + c.method + (c.method === '대면' ? ' (담당 ' + c.staff + ')' : '') + '\n\n' + patch.PDF링크,
-    });
+    }, now);
   }
   return { files: files.map(function (f) { return { doc: f.doc, fileId: f.fileId, pdfUrl: f.pdfUrl, hash: f.hash, filename: f.filename }; }) };
 }

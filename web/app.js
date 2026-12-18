@@ -178,7 +178,7 @@
     api(body).then(function (r) {
       busy(false);
       if (r.ok) { renderDone(r); return; }
-      if (r.code === 'FIELD_REQUIRED' || r.code === 'CONSENT_REQUIRED' || r.code === 'SIGNATURE_REQUIRED' || r.code === 'NETWORK' || r.code === 'ERROR') {
+      if (r.code === 'INVALID_EMAIL' || r.code === 'FIELD_REQUIRED' || r.code === 'CONSENT_REQUIRED' || r.code === 'SIGNATURE_REQUIRED' || r.code === 'NETWORK' || r.code === 'ERROR') {
         $('s-err').textContent = r.message; return;
       }
       message(FINAL_CODES[r.code] || '안내', r.message);

@@ -98,3 +98,19 @@ test('no email → only staff mail; with email → customer gets all PDFs', () =
   assert.equal(cust.attachments.length, 2);
   assert.equal(cust.name, '세무법인 위드택스');
 });
+
+test('mail failure after signing does not throw and is logged', () => {
+  const SpreadsheetApp = fakeSpreadsheet({});
+  const DriveApp = fakeDrive();
+  DriveApp.files.SEAL = { getBlob: () => fakeBlob(Buffer.from('S'), 'image/png', 's.png') };
+  const MailApp = { sendEmail: () => { throw new Error('quota'); } };
+  const g = loadBackend(['core.js', 'sheet.js', 'finish.js'], { SpreadsheetApp, Utilities: fakeUtilities(), MailApp, DriveApp });
+  g.setupSheets();
+  const st = SpreadsheetApp.ss.sheets['설정'];
+  st.getRange(2, 2).setValue('ROOT'); st.getRange(3, 2).setValue('SEAL'); st.getRange(4, 2).setValue('office@x.com');
+  const r = { 계약번호: '123456', 기장계약서: true, 상호: 'A', 대표자: '홍', 휴대폰: '010-1111-2222', 작성방식: '비대면', 상태: '열람', 토큰: 'T', 스냅샷: JSON.stringify(SNAP) };
+  SpreadsheetApp.ss.sheets['계약목록'].appendRow(g.COLS.map((c) => (c in r ? r[c] : '')));
+  const res = g.finishContract(g.getContractBy('no', '123456'), { 소재지: '서울' }, 'data:image/png;base64,QQ', 'c@x.com', 'ua', NOW);
+  assert.equal(res.files.length, 1);
+  assert.ok(SpreadsheetApp.ss.sheets['기록'].data.some((row) => row[2] === '메일실패'));
+});

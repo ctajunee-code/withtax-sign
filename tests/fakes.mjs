@@ -34,7 +34,9 @@ export function fakeSpreadsheet(tabs = {}) {
     getSheetByName: (n) => sheets[n] || null,
     insertSheet: (n) => (sheets[n] = makeSheet(n, [])),
   };
-  return { getActiveSpreadsheet: () => ss, ss };
+  const api = { getActiveSpreadsheet: () => ss, ss, flushes: 0 };
+  api.flush = () => { api.flushes++; };
+  return api;
 }
 
 export function fakeUtilities() {

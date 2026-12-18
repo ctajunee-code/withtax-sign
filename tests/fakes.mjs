@@ -115,3 +115,22 @@ export function fakeDrive() {
     getFileById: (id) => { if (!files[id]) throw new Error('no file ' + id); return files[id]; },
   };
 }
+
+export function fakeProps() {
+  const store = new Map();
+  const p = {
+    store,
+    getProperty: (k) => (store.has(k) ? store.get(k) : null),
+    setProperty: (k, v) => { store.set(k, String(v)); return p; },
+    deleteProperty: (k) => { store.delete(k); return p; },
+    getProperties: () => Object.fromEntries(store),
+  };
+  return { getScriptProperties: () => p, props: p };
+}
+
+export function fakeContent() {
+  return {
+    MimeType: { JSON: 'json' },
+    createTextOutput: (s) => ({ body: s, setMimeType() { return this; }, getContent() { return s; } }),
+  };
+}

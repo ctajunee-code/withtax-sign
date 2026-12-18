@@ -4,6 +4,7 @@ var KST_MS = 9 * 3600 * 1000;
 var DAY_MS = 24 * 3600 * 1000;
 var DOC_ORDER = ['기장계약서', 'CMS동의서', '용역계약서'];
 var OPEN_STATUSES = ['발송대기', '열람'];
+var DOC_NAMES_FALLBACK = { 기장계약서: '세무기장대리계약서', CMS동의서: 'CMS 출금동의서', 용역계약서: '용역계약서' };
 
 function newContractNo(existing, rand) {
   for (var i = 0; i < 1000; i++) {

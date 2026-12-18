@@ -20,7 +20,6 @@ var PDF_CSS = [
   '.consent-ok { color: #0a6; font-weight: bold; }',
 ].join('\n');
 
-var DOC_NAMES_FALLBACK = { 기장계약서: '세무기장대리계약서', CMS동의서: 'CMS 출금동의서', 용역계약서: '용역계약서' };
 
 function sha256Hex(bytes) {
   var d = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes);

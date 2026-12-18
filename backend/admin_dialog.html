@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_blank">
+<meta charset="utf-8">
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; font-size: 14px; color: #16202e; margin: 0; padding: 4px 2px; }
+  h3 { font-size: 15px; margin: 14px 0 6px; }
+  textarea { width: 100%; height: 170px; box-sizing: border-box; font: inherit; padding: 8px; border: 1px solid #ccd; border-radius: 6px; }
+  .row { display: flex; gap: 8px; margin-top: 8px; }
+  button, a.btn { flex: 1; min-height: 40px; font: inherit; font-weight: bold; border-radius: 6px; border: 1px solid #1f3a68;
+    background: #fff; color: #1f3a68; cursor: pointer; text-align: center; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  .primary { background: #1f3a68; color: #fff; }
+  #qr { display: flex; justify-content: center; margin: 6px 0; }
+  #qr img, #qr svg { width: 200px; height: 200px; }
+  .meta { color: #5b6676; font-size: 13px; }
+  .ok { color: #1e8a5a; font-weight: bold; min-height: 18px; }
+</style>
+</head>
+<body>
+<div class="meta" id="meta"></div>
+
+<h3>① 카카오톡으로 보내기</h3>
+<textarea id="msg" readonly></textarea>
+<div class="row"><button class="primary" id="copy">안내문 복사</button></div>
+<div class="ok" id="copied"></div>
+
+<h3>② 대면: QR 찍기 또는 이 기기에서 열기</h3>
+<div id="qr"></div>
+<div class="row"><a class="btn" id="open" href="#">이 기기에서 바로 열기</a></div>
+
+<script>
+  var data = JSON.parse(<?= data ?>);
+  document.getElementById('meta').textContent = '계약번호 ' + data.no + ' · ' + data.method + (data.method === '대면' ? ' (오늘 자정까지 유효)' : ' (7일간 유효)');
+  document.getElementById('msg').value = data.message;
+  document.getElementById('open').href = data.url;
+  document.getElementById('copy').onclick = function () {
+    var t = document.getElementById('msg');
+    t.select();
+    var done = function () { document.getElementById('copied').textContent = '복사했습니다. 카카오톡 대화창에 붙여넣어 보내 주세요.'; };
+    if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(done, function () { document.execCommand('copy'); done(); });
+    else { document.execCommand('copy'); done(); }
+  };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+  try {
+    var qr = qrcode(0, 'M');
+    qr.addData(data.url);
+    qr.make();
+    document.getElementById('qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+  } catch (e) {
+    document.getElementById('qr').textContent = 'QR을 그릴 수 없습니다. 「이 기기에서 바로 열기」를 이용해 주세요.';
+  }
+</script>
+</body>
+</html>

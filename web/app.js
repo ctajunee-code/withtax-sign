@@ -93,18 +93,47 @@
     renderDoc();
   }
   function stepsHtml(active) {
-    var names = state.view.docs.map(function (d) { return d.name; }).concat(['동의·서명']);
-    return names.map(function (n, i) {
-      return '<span class="' + (i === active ? 'on' : i < active ? 'done' : '') + '">' + (i + 1) + '. ' + L.esc(n) + '</span>';
-    }).join('');
+    var names = state.view.docs.map(function (d) { return d.name; }).concat(['동의 및 서명']);
+    var bar = names.map(function (n, i) { return '<i class="' + (i === active ? 'on' : i < active ? 'done' : '') + '"></i>'; }).join('');
+    return '<div class="bar" aria-hidden="true">' + bar + '</div>' +
+      '<p class="now"><b>' + L.esc(names[active]) + '</b><span>' + (active + 1) + ' / ' + names.length + ' 단계</span></p>';
+  }
+
+  // 甲·乙 표를 두 개의 카드로 (폰에서 「상호」가 누구 것인지 헷갈리지 않게). 입력칸은 그대로 옮김
+  function partyCards(root) {
+    Array.prototype.forEach.call(root.querySelectorAll('table.doc-parties'), function (t) {
+      var rows = t.querySelectorAll('tr');
+      if (rows.length < 2) return;
+      var heads = rows[0].querySelectorAll('th');
+      var wrap = document.createElement('div'); wrap.className = 'parties';
+      [0, 1].forEach(function (side) {
+        var card = document.createElement('div'); card.className = 'party';
+        var h = document.createElement('div'); h.className = 'party-h';
+        h.textContent = heads[side] ? heads[side].textContent : '';
+        var dl = document.createElement('dl');
+        for (var r = 1; r < rows.length; r++) {
+          var cells = rows[r].querySelectorAll('td');
+          var label = cells[side * 2], val = cells[side * 2 + 1];
+          if (!label || !val) continue;
+          var dt = document.createElement('dt'); dt.textContent = label.textContent;
+          var dd = document.createElement('dd');
+          while (val.firstChild) dd.appendChild(val.firstChild);
+          dl.appendChild(dt); dl.appendChild(dd);
+        }
+        card.appendChild(h); card.appendChild(dl); wrap.appendChild(card);
+      });
+      t.parentNode.replaceChild(wrap, t);
+    });
   }
   function renderDoc() {
     var d = state.view.docs[state.step];
     $('steps').innerHTML = stepsHtml(state.step);
     $('doc-body').innerHTML = L.fieldInputHtml(d.html, d.customerFields, state.inputs);
+    partyCards($('doc-body'));
+    $('doc-hint').hidden = !$('doc-body').querySelector('input.fill');
     $('d-err').textContent = '';
     $('d-prev').hidden = state.step === 0;
-    $('d-next').textContent = state.step === state.view.docs.length - 1 ? '동의·서명으로' : '다음 문서';
+    $('d-next').textContent = state.step === state.view.docs.length - 1 ? '동의하고 서명하기' : '다음 문서 보기';
     Array.prototype.forEach.call($('doc-body').querySelectorAll('input.fill'), function (inp) {
       inp.addEventListener('input', function () {
         state.inputs[inp.dataset.field] = inp.value;
@@ -143,11 +172,24 @@
         return '<label><input type="checkbox" data-consent="' + k + '"><span>' + L.esc(CONSENT_LABELS[k] || k) + '</span></label>';
       }).join('');
       box.dataset.built = '1';
+      var all = $('agree-all'), boxes = box.querySelectorAll('input');
+      var sync = function () {
+        all.checked = Array.prototype.every.call(boxes, function (c) { return c.checked; });
+        Array.prototype.forEach.call(boxes, function (c) { if (c.checked) c.parentNode.classList.remove('bad'); });
+      };
+      all.onchange = function () {
+        Array.prototype.forEach.call(boxes, function (c) { c.checked = all.checked; });
+        sync();
+      };
+      Array.prototype.forEach.call(boxes, function (c) { c.onchange = sync; });
       $('privacy-body').innerHTML = state.view.privacyHtml || '';
     }
     $('s-err').textContent = '';
     show('s-sign');
-    if (!state.pad) state.pad = window.SignaturePad.createPad($('sig'), function () { $('s-err').textContent = ''; });
+    if (!state.pad) state.pad = window.SignaturePad.createPad($('sig'), function () {
+      $('s-err').textContent = '';
+      $('sig-hint').hidden = state.pad && state.pad.strokes().length > 0;
+    });
     else state.pad.resize();
   }
   $('sig-clear').onclick = function () { state.pad.clear(); };
@@ -192,7 +234,7 @@
     var box = $('downloads'); box.innerHTML = '';
     r.files.forEach(function (f) {
       var b = document.createElement('button'); b.className = 'btn';
-      b.textContent = (names[f.doc] || f.doc) + ' PDF 받기';
+      b.textContent = (names[f.doc] || f.doc) + ' 내려받기';
       b.onclick = function () { download(r.downloadToken, f.doc, b); };
       box.appendChild(b);
     });

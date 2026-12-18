@@ -6,16 +6,23 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <title>세무법인 위드택스 전자계약</title>
+<link rel="icon" href="https://withtax.io.kr/favicon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="withtax.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top">
-  <div class="brand">세무법인 위드택스 <span>전자계약</span></div>
+  <div class="topin">
+    <span class="logo"><img class="lgo-l" src="https://withtax.io.kr/logo_light.png" alt="세무법인 위드택스"></span>
+    <span class="tag on">전자계약</span>
+  </div>
 </header>
 
 <main id="app">
   <!-- 1. 입장: 링크로 들어온 경우 -->
-  <section id="s-token" class="card" hidden>
+  <section id="s-token" class="card entry" hidden>
+    <div class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
     <h1>본인 확인</h1>
     <p class="lead">계약서를 열려면 휴대폰 번호 <b>뒷자리 4자리</b>를 입력해 주세요.</p>
     <label class="field">휴대폰 뒷자리
@@ -26,7 +33,8 @@
   </section>
 
   <!-- 1. 입장: 주소창으로 직접 들어온 경우 -->
-  <section id="s-lookup" class="card" hidden>
+  <section id="s-lookup" class="card entry" hidden>
+    <div class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></div>
     <h1>계약서 찾기</h1>
     <p class="lead">대표자 이름과 휴대폰 뒷자리 4자리를 입력해 주세요.</p>
     <label class="field">대표자 이름
@@ -38,16 +46,18 @@
     <p class="err" id="l-err" role="alert"></p>
     <button class="btn primary" id="l-go">계약서 열기</button>
     <div id="l-choices" class="choices" hidden></div>
+    <div class="info"><span aria-hidden="true">ⓘ</span><span>담당자에게 받은 카카오톡 링크가 있으면 그 링크로 여는 것이 가장 빠릅니다.</span></div>
   </section>
 
   <!-- 2. 문서 확인·입력 -->
   <section id="s-doc" hidden>
     <div class="steps" id="steps"></div>
+    <div class="info hint" id="doc-hint" hidden><span aria-hidden="true">ⓘ</span><span>파란 칸에 내용을 입력해 주세요. 나머지는 담당자가 미리 채워 두었습니다.</span></div>
     <div class="card doc-card">
       <div id="doc-body" class="doc-view"></div>
     </div>
-    <p class="err" id="d-err" role="alert"></p>
     <div class="nav">
+      <p class="err" id="d-err" role="alert"></p>
       <button class="btn" id="d-prev">이전</button>
       <button class="btn primary" id="d-next">다음</button>
     </div>
@@ -57,19 +67,21 @@
   <section id="s-sign" hidden>
     <div class="steps" id="steps2"></div>
     <div class="card">
-      <h1>동의 및 서명</h1>
+      <h2>동의</h2>
+      <label class="all-agree"><input type="checkbox" id="agree-all"><span>아래 내용에 모두 동의합니다</span></label>
       <div id="consents" class="consents"></div>
       <details class="privacy"><summary>개인정보 수집·이용 내용 보기</summary><div id="privacy-body" class="doc-view"></div></details>
+      <h2>서명</h2>
+      <div class="sig-box">
+        <div class="sig-head"><span>대표자 서명</span><button class="link" id="sig-clear" type="button">지우고 다시 쓰기</button></div>
+        <div class="sig-pad"><canvas id="sig" aria-label="서명 칸"></canvas><span class="sig-hint" id="sig-hint" aria-hidden="true">여기에 손가락으로 서명해 주세요</span></div>
+      </div>
       <label class="field">사본 받을 이메일 <small>(선택)</small>
         <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com">
       </label>
-      <div class="sig-box">
-        <div class="sig-head"><span>아래 칸에 서명해 주세요</span><button class="link" id="sig-clear" type="button">다시 쓰기</button></div>
-        <canvas id="sig" aria-label="서명 칸"></canvas>
-      </div>
-      <p class="err" id="s-err" role="alert"></p>
     </div>
     <div class="nav">
+      <p class="err" id="s-err" role="alert"></p>
       <button class="btn" id="s-prev">이전</button>
       <button class="btn primary" id="s-go">서명하고 계약 완료</button>
     </div>
@@ -77,11 +89,12 @@
 
   <!-- 4. 완료 -->
   <section id="s-done" class="card" hidden>
-    <div class="done-mark" aria-hidden="true">✓</div>
+    <div class="done-mark" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
     <h1>계약이 완료되었습니다</h1>
     <p class="lead">서명한 문서는 세무법인 위드택스에 안전하게 보관됩니다. 아래에서 사본을 내려받으실 수 있습니다(30일).</p>
     <div id="downloads" class="downloads"></div>
     <div class="notice">
+      <span class="tag warn">한 가지 더</span>
       <h2>홈택스 세무대리인 수임동의를 부탁드립니다</h2>
       <p>원활한 신고를 위해 홈택스에서 세무법인 위드택스의 수임 요청을 <b>동의</b>해 주세요.</p>
       <p class="small">홈택스(모바일은 손택스 앱)에 로그인한 뒤 메뉴 검색에서 「수임동의」를 찾아 위드택스의 요청을 동의해 주세요.</p>
@@ -95,6 +108,10 @@
     <p class="lead" id="m-text"></p>
   </section>
 </main>
+
+<footer>
+  <div class="ftin"><span>세무법인 위드택스 · 서울 강남구 역삼동</span><span>문의는 담당자에게 연락해 주세요</span></div>
+</footer>
 
 <div class="modal" id="confirm" hidden>
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="c-title">

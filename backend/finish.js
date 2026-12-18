@@ -2,22 +2,23 @@
 
 var PDF_CSS = [
   '@page { size: A4; margin: 18mm; }',
-  'body { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 10.5pt; line-height: 1.6; color: #111; }',
-  '.doc-kicker { color: #666; font-size: 9pt; margin: 0; }',
-  '.doc-title { text-align: center; font-size: 18pt; letter-spacing: 4px; margin: 6px 0 18px; }',
-  'h2 { font-size: 11pt; margin: 12px 0 2px; }',
+  // 색은 위드택스 공통 디자인(withtax.css)과 같은 값: 남색 #1f3a5f, 글자 #14181f, 선 #c9ced6, 머리칸 #f6f7f9
+  'body { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 10.5pt; line-height: 1.6; color: #14181f; }',
+  '.doc-kicker { color: #5c636e; font-size: 9pt; margin: 0; }',
+  '.doc-title { text-align: center; font-size: 18pt; letter-spacing: 4px; color: #1f3a5f; margin: 6px 0 18px; padding-bottom: 8px; border-bottom: 2px solid #1f3a5f; }',
+  'h2 { font-size: 11pt; color: #1f3a5f; margin: 12px 0 2px; }',
   'p { margin: 2px 0 6px; }',
   '.doc-list { margin: 2px 0 6px 18px; padding: 0; }',
   '.doc-date { text-align: center; margin: 18px 0; font-weight: bold; }',
   'table { border-collapse: collapse; width: 100%; margin: 8px 0; }',
-  'th, td { border: 1px solid #999; padding: 5px 6px; vertical-align: middle; text-align: left; }',
-  'th { background: #f2f2f2; width: 28%; }',
-  '.doc-parties th { text-align: center; width: auto; }',
+  'th, td { border: 1px solid #c9ced6; padding: 6px 8px; vertical-align: middle; text-align: left; }',
+  'th { background: #f6f7f9; color: #3d4450; width: 28%; }',
+  '.doc-parties th { text-align: center; width: auto; background: #e8eef6; color: #1f3a5f; }',
   '.sig img { height: 44px; vertical-align: middle; margin-left: 8px; }',
   '.seal img { height: 56px; }',
   '.page-break { page-break-before: always; }',
   '.audit th { width: 30%; }',
-  '.consent-ok { color: #0a6; font-weight: bold; }',
+  '.consent-ok { color: #1f7a4d; font-weight: bold; }',
 ].join('\n');
 
 

@@ -13,11 +13,11 @@
     service: '용역계약서 내용을 확인했으며 이에 동의합니다.',
   };
 
-  var state = { token: params.get('t') || '', last4: '', ticket: '', view: null, step: 0, inputs: {}, pad: null };
+  var state = { token: params.get('t') || '', last4: '', ticket: '', selfTicket: '', view: null, step: 0, inputs: {}, pad: null };
 
   // ---------- 공통 ----------
   function show(id) {
-    ['s-token', 's-lookup', 's-doc', 's-sign', 's-done', 's-msg'].forEach(function (s) { $(s).hidden = s !== id; });
+    ['s-home', 's-self', 's-token', 's-lookup', 's-doc', 's-sign', 's-done', 's-msg'].forEach(function (s) { $(s).hidden = s !== id; });
     window.scrollTo(0, 0);
   }
   function busy(on, text) { $('loading').hidden = !on; $('loading-text').textContent = text || '처리 중입니다…'; }
@@ -83,6 +83,35 @@
   }
   $('l-go').onclick = function () { lookup(''); };
   $('l-last4').addEventListener('keydown', function (e) { if (e.key === 'Enter') lookup(''); });
+
+  // ---------- 0. 첫 화면 · 고객 직접 작성 ----------
+  $('h-self').onclick = function () { show('s-self'); };
+  $('h-find').onclick = function () { show('s-lookup'); $('l-name').focus(); };
+  $('l-back').onclick = function () { show('s-home'); };
+  $('sf-back').onclick = function () { show('s-home'); };
+  $('sf-go').onclick = function () {
+    var values = {}, missing = [];
+    Array.prototype.forEach.call(document.querySelectorAll('#s-self [data-sv]'), function (i) {
+      values[i.dataset.sv] = i.value.trim();
+      var empty = !values[i.dataset.sv];
+      i.classList.toggle('bad', empty);
+      if (empty) missing.push(i.parentNode.firstChild.textContent.trim());
+    });
+    var docs = Array.prototype.filter.call(document.querySelectorAll('input[name=sdoc]'), function (c) { return c.checked; }).map(function (c) { return c.value; });
+    var scope = Array.prototype.filter.call(document.querySelectorAll('input[name=scope]'), function (c) { return c.checked; }).map(function (c) { return c.value; });
+    if (!docs.length) { $('sf-err').textContent = '작성할 문서를 1개 이상 골라 주세요.'; return; }
+    if (missing.length) { $('sf-err').textContent = '빈 칸을 채워 주세요: ' + missing.join(', '); return; }
+    if (docs.indexOf('기장계약서') >= 0 && !scope.length) { $('sf-err').textContent = '맡길 업무를 1개 이상 골라 주세요.'; return; }
+    values['업무범위'] = L.scopeText(scope);
+    $('sf-err').textContent = '';
+    busy(true, '계약서를 준비하는 중…');
+    api({ action: 'selfStart', docs: docs, values: values, device: device() }).then(function (r) {
+      busy(false);
+      if (!r.ok) { $('sf-err').textContent = r.message; return; }
+      state.selfTicket = r.selfTicket;
+      begin(r.view);
+    });
+  };
 
   // ---------- 2. 문서 ----------
   function begin(view) {
@@ -185,12 +214,21 @@
       $('privacy-body').innerHTML = state.view.privacyHtml || '';
     }
     $('s-err').textContent = '';
+    var need = needsReview();
+    $('pend-note').hidden = !need;
+    $('email-opt').textContent = need ? '(필수)' : '(선택)';
     show('s-sign');
     if (!state.pad) state.pad = window.SignaturePad.createPad($('sig'), function () {
       $('s-err').textContent = '';
       $('sig-hint').hidden = state.pad && state.pad.strokes().length > 0;
     });
     else state.pad.resize();
+  }
+  // 고객이 직접 작성했거나 보수를 바꾸면 담당자 확인 후 확정 → 이메일 필요
+  function needsReview() {
+    var before = String((state.view.prefill || {})['월보수'] || '').replace(/\D/g, '');
+    var now = String(state.inputs['월보수'] == null ? before : state.inputs['월보수']).replace(/\D/g, '');
+    return !!state.view.self || (now !== before);
   }
   $('sig-clear').onclick = function () { state.pad.clear(); };
   $('s-prev').onclick = function () { state.step = state.view.docs.length - 1; renderDoc(); };
@@ -203,6 +241,7 @@
     });
     if (missing.length) { $('s-err').textContent = '모든 동의 항목에 체크해 주세요.'; return; }
     if (L.isSignatureEmpty(state.pad.strokes())) { $('s-err').textContent = '서명을 해 주세요.'; return; }
+    if (needsReview() && !$('email').value.trim()) { $('s-err').textContent = '확정된 계약서를 받으실 이메일을 적어 주세요.'; $('email').focus(); return; }
     state.consents = consents;
     $('confirm').hidden = false;
     $('c-yes').focus();
@@ -216,11 +255,12 @@
       action: 'submit', inputs: state.inputs, consents: state.consents,
       signaturePng: state.pad.toDataURL(), email: $('email').value.trim(), device: device(),
     };
-    if (state.ticket) body.ticket = state.ticket; else { body.token = state.token; body.last4 = state.last4; }
+    if (state.selfTicket) body.selfTicket = state.selfTicket;
+    else if (state.ticket) body.ticket = state.ticket; else { body.token = state.token; body.last4 = state.last4; }
     api(body).then(function (r) {
       busy(false);
       if (r.ok) { renderDone(r); return; }
-      if (r.code === 'INVALID_EMAIL' || r.code === 'FIELD_REQUIRED' || r.code === 'CONSENT_REQUIRED' || r.code === 'SIGNATURE_REQUIRED' || r.code === 'NETWORK' || r.code === 'ERROR') {
+      if (r.code === 'INVALID_EMAIL' || r.code === 'EMAIL_REQUIRED' || r.code === 'FIELD_REQUIRED' || r.code === 'CONSENT_REQUIRED' || r.code === 'SIGNATURE_REQUIRED' || r.code === 'NETWORK' || r.code === 'ERROR') {
         $('s-err').textContent = r.message; return;
       }
       message(FINAL_CODES[r.code] || '안내', r.message);
@@ -229,6 +269,13 @@
 
   // ---------- 4. 완료 ----------
   function renderDone(r) {
+    if (r.pending) {
+      $('done-title').textContent = '서명이 접수되었습니다';
+      $('done-text').textContent = '담당자가 내용을 확인한 뒤 계약을 확정하고, 확정된 계약서(PDF)를 이메일로 보내 드립니다.';
+      $('downloads').innerHTML = '';
+      show('s-done');
+      return;
+    }
     var names = {};
     state.view.docs.forEach(function (d) { names[d.id] = d.name; });
     var box = $('downloads'); box.innerHTML = '';
@@ -255,7 +302,7 @@
   }
 
   // ---------- 시작 ----------
-  function start() { if (state.token) startToken(); else show('s-lookup'); }
+  function start() { if (state.token) startToken(); else show('s-home'); }
   if (MOCK) {
     // 로컬 미리보기 전용 (tools/mock.js 는 공개 사이트에 올라가지 않음)
     var sc = document.createElement('script');

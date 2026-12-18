@@ -43,9 +43,15 @@
 
   var LABELS = {
     소재지: '사업장 주소', 예금주: '예금주', 금융기관: '은행', 계좌번호: '계좌번호',
-    CMS사업자번호: '사업자등록번호(또는 생년월일)', 수금시작연월: '수금 시작월',
+    CMS사업자번호: '사업자등록번호(또는 생년월일)', 수금시작연월: '수금 시작월', 월보수: '월 보수(원)',
   };
-  var MODES = { 계좌번호: 'numeric', CMS사업자번호: 'numeric' };
+  var MODES = { 계좌번호: 'numeric', CMS사업자번호: 'numeric', 월보수: 'numeric' };
+  var NUMS = '①②③④⑤⑥⑦⑧⑨⑩';
+
+  // ['원천세 신고','부가가치세 신고'] → '①원천세 신고 ②부가가치세 신고'
+  function scopeText(items) {
+    return items.map(function (t, i) { return (NUMS[i] || (i + 1) + '.') + t; }).join(' ');
+  }
 
   // 고객 입력 칸 {{칸}} 을 입력창으로 바꾼다. 같은 칸이 또 나오면 입력값을 따라 쓰는 글자로.
   function fieldInputHtml(html, fields, values) {
@@ -64,6 +70,6 @@
   return {
     esc: esc, validLast4: validLast4, validateInputs: validateInputs, isSignatureEmpty: isSignatureEmpty,
     recordFail: recordFail, deviceKeyBlocked: deviceKeyBlocked, clearFails: clearFails,
-    fieldInputHtml: fieldInputHtml, LABELS: LABELS,
+    fieldInputHtml: fieldInputHtml, LABELS: LABELS, scopeText: scopeText,
   };
 });

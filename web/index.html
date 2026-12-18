@@ -20,6 +20,57 @@
 </header>
 
 <main id="app">
+  <!-- 0. 첫 화면 (주소창으로 직접 들어온 경우) -->
+  <section id="s-home" hidden>
+    <div class="home-head">
+      <h1>전자계약</h1>
+      <p class="lead">세무법인 위드택스와의 계약서를 이 화면에서 작성하고 서명할 수 있습니다.</p>
+    </div>
+    <div class="home-grid">
+      <button class="card home-card primary-card" id="h-self" type="button">
+        <span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span>
+        <span class="home-t">계약서 작성하기</span>
+        <span class="home-d">처음부터 직접 정보를 넣고 서명합니다. 담당자가 확인한 뒤 계약이 확정됩니다.</span>
+      </button>
+      <button class="card home-card" id="h-find" type="button">
+        <span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>
+        <span class="home-t">받은 계약서 열기</span>
+        <span class="home-d">담당자가 미리 준비한 계약서를 대표자 이름과 휴대폰 뒷자리로 엽니다.</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 0-1. 고객 직접 작성: 기본 정보 -->
+  <section id="s-self" class="card" hidden>
+    <h1>기본 정보</h1>
+    <p class="lead">계약서에 들어갈 정보를 입력해 주세요. 다음 화면에서 계약서 내용을 확인하고 서명합니다.</p>
+    <fieldset class="group">
+      <legend>작성할 문서</legend>
+      <label class="check"><input type="checkbox" name="sdoc" value="기장계약서" checked><span>세무기장대리계약서</span></label>
+      <label class="check"><input type="checkbox" name="sdoc" value="CMS동의서" checked><span>CMS 자동이체 출금동의서</span></label>
+    </fieldset>
+    <div class="form-grid">
+      <label class="field">상호<input data-sv="상호" autocomplete="organization"></label>
+      <label class="field">사업자등록번호<input data-sv="사업자번호" inputmode="numeric" placeholder="000-00-00000"></label>
+      <label class="field">대표자 이름<input data-sv="대표자" autocomplete="name"></label>
+      <label class="field">휴대폰 번호<input data-sv="휴대폰" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000"></label>
+      <label class="field">월 보수 (원, 부가세 별도)<input data-sv="월보수" inputmode="numeric" placeholder="상담 때 안내받은 금액"></label>
+      <label class="field">기장 시작월<input data-sv="기장개시월" type="month"></label>
+    </div>
+    <fieldset class="group">
+      <legend>맡길 업무</legend>
+      <label class="check"><input type="checkbox" name="scope" value="원천세 신고" checked><span>원천세 신고</span></label>
+      <label class="check"><input type="checkbox" name="scope" value="연말정산 신고" checked><span>연말정산 신고</span></label>
+      <label class="check"><input type="checkbox" name="scope" value="부가가치세 신고" checked><span>부가가치세 신고</span></label>
+      <label class="check"><input type="checkbox" name="scope" value="종합소득세 신고"><span>종합소득세 신고</span></label>
+      <label class="check"><input type="checkbox" name="scope" value="법인세 신고"><span>법인세 신고</span></label>
+    </fieldset>
+    <p class="err" id="sf-err" role="alert"></p>
+    <div class="nav">
+      <button class="btn" id="sf-back" type="button">처음으로</button>
+      <button class="btn primary" id="sf-go" type="button">계약서 보기</button>
+    </div>
+  </section>
   <!-- 1. 입장: 링크로 들어온 경우 -->
   <section id="s-token" class="card entry" hidden>
     <div class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
@@ -46,6 +97,7 @@
     <p class="err" id="l-err" role="alert"></p>
     <button class="btn primary" id="l-go">계약서 열기</button>
     <div id="l-choices" class="choices" hidden></div>
+    <button class="link back-link" id="l-back" type="button">← 처음으로</button>
     <div class="info"><span aria-hidden="true">ⓘ</span><span>담당자에게 받은 카카오톡 링크가 있으면 그 링크로 여는 것이 가장 빠릅니다.</span></div>
   </section>
 
@@ -76,7 +128,8 @@
         <div class="sig-head"><span>대표자 서명</span><button class="link" id="sig-clear" type="button">지우고 다시 쓰기</button></div>
         <div class="sig-pad"><canvas id="sig" aria-label="서명 칸"></canvas><span class="sig-hint" id="sig-hint" aria-hidden="true">여기에 손가락으로 서명해 주세요</span></div>
       </div>
-      <label class="field">사본 받을 이메일 <small>(선택)</small>
+      <div class="info pend-note" id="pend-note" hidden><span aria-hidden="true">ⓘ</span><span>보수를 바꾸셨거나 직접 작성하신 계약은 <b>담당자가 확인한 뒤 확정</b>되며, 확정된 계약서는 아래 이메일로 보내 드립니다.</span></div>
+      <label class="field">사본 받을 이메일 <small id="email-opt">(선택)</small>
         <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com">
       </label>
     </div>
@@ -90,8 +143,8 @@
   <!-- 4. 완료 -->
   <section id="s-done" class="card" hidden>
     <div class="done-mark" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-    <h1>계약이 완료되었습니다</h1>
-    <p class="lead">서명한 문서는 세무법인 위드택스에 안전하게 보관됩니다. 아래에서 사본을 내려받으실 수 있습니다(30일).</p>
+    <h1 id="done-title">계약이 완료되었습니다</h1>
+    <p class="lead" id="done-text">서명한 문서는 세무법인 위드택스에 안전하게 보관됩니다. 아래에서 사본을 내려받으실 수 있습니다(30일).</p>
     <div id="downloads" class="downloads"></div>
     <div class="notice">
       <span class="tag warn">한 가지 더</span>
@@ -110,7 +163,7 @@
 </main>
 
 <footer>
-  <div class="ftin"><span>세무법인 위드택스 · 서울 강남구 역삼동</span><span>문의는 담당자에게 연락해 주세요</span></div>
+  <div class="ftin"><span>세무법인 위드택스 · 서울 강남구 역삼동</span><a class="staff-link" href="staff.html">직원</a></div>
 </footer>
 
 <div class="modal" id="confirm" hidden>

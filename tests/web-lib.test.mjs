@@ -46,3 +46,8 @@ test('fieldInputHtml same field twice gets one input then mirror text', () => {
   assert.equal((h.match(/<input/g) || []).length, 1);
   assert.match(h, /data-mirror="예금주"/);
 });
+
+test('scopeText numbers the chosen tasks like the paper contract', () => {
+  assert.equal(L.scopeText(['원천세 신고', '부가가치세 신고']), '①원천세 신고 ②부가가치세 신고');
+  assert.equal(L.scopeText([]), '');
+});

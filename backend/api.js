@@ -159,9 +159,12 @@ function apiLookup_(req) {
   if (fails >= GLOBAL_FAIL_LIMIT) {
     return fail_('PAUSED', '조회가 잠시 중지되었습니다. 받으신 링크로 들어오시거나 담당자에게 문의해 주세요.');
   }
-  var list = findByNameAndLast4(readContracts(), req.name, req.last4, now_());
+  var all = readContracts();
+  var list = findByNameAndLast4(all, req.name, req.last4, now_());
   if (req.no) list = list.filter(function (c) { return c.no === String(req.no); });
   if (!list.length) {
+    var done = doneStatus_(all, req.name, req.last4);
+    if (done) return done;
     cache.put(key, String(fails + 1), 3600);
     logEvent('조회실패', '', { device: req.device }, now_());
     return fail_('NOT_FOUND', MSG_NOT_FOUND);
@@ -174,6 +177,24 @@ function apiLookup_(req) {
   cache.put('ticket:' + ticket, c.no, TICKET_SECONDS);
   markOpened_(c, req.device, '직접입력');
   return { ok: true, ticket: ticket, view: buildView_(c) };
+}
+
+// 열 수 있는 계약은 없지만 이미 서명했거나 처리된 계약이 있으면 상태를 알려 줌 (조회 실패로 세지 않음)
+var DONE_MESSAGES = {
+  확인대기: ['PENDING_REVIEW', '이미 서명하신 계약이 있습니다. 지금 담당자가 확인하고 있으며, 확인이 끝나면 적어 주신 이메일로 계약서를 보내 드립니다.'],
+  서명완료: ['ALREADY_SIGNED', '이미 서명이 끝난 계약입니다. 계약서 사본이 필요하시면 담당자에게 문의해 주세요.'],
+  반려: ['REJECTED', '담당자가 다시 확인이 필요하다고 표시한 계약입니다. 담당자에게 문의해 주세요.'],
+};
+function doneStatus_(all, name, l4) {
+  var n = normName(name);
+  var hit = all.filter(function (c) {
+    return DONE_MESSAGES[c.status] && n && normName(c.name) === n && last4(c.phone) === String(l4);
+  });
+  if (!hit.length) return null;
+  var order = ['확인대기', '반려', '서명완료'];
+  hit.sort(function (a, b) { return order.indexOf(a.status) - order.indexOf(b.status); });
+  var m = DONE_MESSAGES[hit[0].status];
+  return fail_(m[0], m[1]);
 }
 
 function requiredConsents_(c) {

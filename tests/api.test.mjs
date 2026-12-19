@@ -245,3 +245,24 @@ test('lookup ticket lasts 60 minutes', () => {
   const { g } = setup([]);
   assert.equal(g.TICKET_SECONDS, 3600);
 });
+
+test('lookup of a signed contract waiting for staff says it is being checked', () => {
+  const { call } = setup([row({ 작성방식: '고객작성', 상태: '확인대기' })]);
+  const r = call({ action: 'lookup', name: '홍길동', last4: '2222' });
+  assert.equal(r.ok, false);
+  assert.equal(r.code, 'PENDING_REVIEW');
+  assert.match(r.message, /담당자가 확인/);
+});
+
+test('lookup of a finished contract says it is already signed, and does not count as a failure', () => {
+  const { call } = setup([row({ 상태: '서명완료' })]);
+  for (let i = 0; i < 60; i++) assert.equal(call({ action: 'lookup', name: '홍길동', last4: '2222' }).code, 'ALREADY_SIGNED');
+  const r = call({ action: 'lookup', name: '홍길동', last4: '2222' });
+  assert.match(r.message, /이미 서명/);
+});
+
+test('lookup still prefers an open contract over a signed one', () => {
+  const { call } = setup([row({ 상태: '서명완료', 계약번호: '999999', 토큰: 'T9' }), row()]);
+  const r = call({ action: 'lookup', name: '홍길동', last4: '2222' });
+  assert.equal(r.ok, true, r.message);
+});

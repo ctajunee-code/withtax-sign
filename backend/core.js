@@ -37,10 +37,12 @@ function cellText(v, field) {
   if (Object.prototype.toString.call(v) === '[object Date]') {
     var d = new Date(v.getTime() + KST_MS);
     var p = function (n) { return (n < 10 ? '0' : '') + n; };
-    var ym = d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1);
-    return /월$/.test(String(field || '')) ? ym : ym + '-' + p(d.getUTCDate());
+    if (/월$/.test(String(field || ''))) return d.getUTCFullYear() + '년 ' + (d.getUTCMonth() + 1) + '월';
+    return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate());
   }
-  return v == null ? '' : String(v).trim();
+  var s = v == null ? '' : String(v).trim();
+  var m = /월$/.test(String(field || '')) && /^(\d{4})-(\d{1,2})$/.exec(s);
+  return m ? m[1] + '년 ' + Number(m[2]) + '월' : s;
 }
 
 function normName(s) {

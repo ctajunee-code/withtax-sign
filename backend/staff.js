@@ -233,3 +233,53 @@ function apiStaffReject_(req) {
   }, now_());
   return { ok: true };
 }
+
+// ---------- 미리보기 (확인대기 계약 / 보내기 전 새 계약) ----------
+
+function previewDocs_(c, inputs, png, when) {
+  var snap = c.snapshot || {};
+  var tpls = snap.templates || {};
+  var vals = {};
+  Object.keys(snap.values || {}).forEach(function (k) { vals[k] = snap.values[k]; });
+  c.docs.forEach(function (d) {
+    ((tpls[d] && tpls[d].customerFields) || []).forEach(function (k) { vals[k] = '(고객 입력)'; });
+  });
+  Object.keys(inputs || {}).forEach(function (k) { if (inputs[k] != null) vals[k] = inputs[k]; });
+  vals['월보수'] = fmtMoney(vals['월보수']);
+  vals['계약일'] = when ? koreanDate_(when) : '(서명하는 날짜)';
+  vals['CMS업체'] = readSettings().cmsCompany || 'CMS 업체';
+  vals['서명이미지'] = png ? '<img src="' + escapeHtml(png) + '" alt="서명">' : '<span class="sig-placeholder">(서명)</span>';
+  vals['직인이미지'] = '<span class="sig-placeholder">(인)</span>';
+  var opts = { raw: ['서명이미지', '직인이미지'] };
+  var docs = c.docs.filter(function (d) { return tpls[d]; }).map(function (d) {
+    return { id: d, name: tpls[d].name, html: fillTemplate(tpls[d].html, vals, opts) };
+  });
+  if (tpls[PRIVACY_DOC]) docs.push({ id: PRIVACY_DOC, name: tpls[PRIVACY_DOC].name, html: fillTemplate(tpls[PRIVACY_DOC].html, vals, opts) });
+  return docs;
+}
+
+function apiStaffPreview_(req) {
+  var bad = staffAuth_(req);
+  if (bad) return bad;
+  var c = getContractBy('no', String(req.no || ''));
+  if (!c || !c.snapshot) return fail_('INVALID', '계약을 찾을 수 없습니다. 목록을 새로 고쳐 주세요.');
+  var inputs = null, png = '', when = null;
+  if (c.status === '확인대기' && c.pendingFile) {
+    var d = pendingOf_(req).data;
+    inputs = d.inputs; png = d.png; when = new Date(d.signedAt);
+  }
+  return { ok: true, no: c.no, company: c.company, status: c.status, docs: previewDocs_(c, inputs, png, when) };
+}
+
+function apiStaffPreviewNew_(req) {
+  var bad = staffAuth_(req);
+  if (bad) return bad;
+  var o = rowFromInput_(req, String(req.method || '').trim(), String(req.staff || '').trim());
+  var built;
+  try {
+    built = buildSnapshot_(o);
+    return { ok: true, docs: previewDocs_({ docs: built.docs, snapshot: built.snapshot }, null, '', null) };
+  } catch (e) {
+    return fail_('INVALID', String(e.message || e));
+  }
+}

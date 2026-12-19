@@ -25,7 +25,7 @@ function setup() {
   st.appendRow(['notifyEmails', 'office@x.com']);
   for (let i = 0; i < 3; i++) ss.sheets['계약목록'].appendRow(g.COLS.map((c, j) => (j >= 1 && j <= 3 ? false : '')));
   const t = ss.sheets['양식'];
-  t.appendRow(['기장계약서', '세무기장대리계약서', 'v1', '<p>{{상호}} 금 {{월보수}}원 {{소재지}}</p>', '상호, 사업자번호, 대표자, 월보수, 기장개시월, 업무범위', '소재지', 'contract', '예']);
+  t.appendRow(['기장계약서', '세무기장대리계약서', 'v1', '<p>{{상호}} 금 {{월보수}}원 {{소재지}} {{서명이미지}}</p>', '상호, 사업자번호, 대표자, 월보수, 기장개시월, 업무범위', '소재지', 'contract', '예']);
   t.appendRow(['CMS동의서', 'CMS 출금동의서', 'v1', '<p>{{예금주}} {{계좌번호}} 월 {{월보수}}원</p>', '상호, 대표자, 월보수', '예금주, 계좌번호', 'cms', '예']);
   t.appendRow(['용역계약서', '용역계약서', 'v0', '', '', '', 'service', '아니오']);
   t.appendRow(['개인정보동의', '개인정보 수집·이용 동의', 'v1', '<p>x</p>', '', '', 'privacy', '예']);
@@ -221,4 +221,35 @@ test('self submissions are limited per hour', () => {
   const { call, g } = setup();
   for (let i = 0; i < g.SELF_LIMIT; i++) g.CacheService.getScriptCache().put(g.selfKey_(), String(i + 1));
   assert.equal(call(SELF).code, 'PAUSED');
+});
+
+// ---------- 직원 미리보기 ----------
+
+test('staff can preview a 확인대기 contract with the customer inputs and signature', () => {
+  const { call, g } = setup();
+  const { token, no, session } = staffLink(g, call);
+  call(signBody({ token, last4: '2222', email: 'ceo@x.com', inputs: { 소재지: '부산', 예금주: '홍길동', 계좌번호: '1002003', 월보수: '180000' } }));
+  assert.equal(call({ action: 'staffPreview', session: 'x', no }).code, 'STAFF_AUTH');
+  const r = call({ action: 'staffPreview', session, no });
+  assert.equal(r.ok, true, r.message);
+  assert.deepEqual(r.docs.map((d) => d.id), ['기장계약서', 'CMS동의서', '개인정보동의']);
+  assert.match(r.docs[0].html, /180,000/);
+  assert.match(r.docs[0].html, /부산/);
+  assert.ok(r.docs.some((d) => d.html.includes(PNG)));
+  assert.equal(r.status, '확인대기');
+});
+
+test('staff can preview a contract before making it, nothing is written', () => {
+  const { call, g, sheet } = setup();
+  g.setStaffPassword_(PW);
+  const session = call({ action: 'staffLogin', password: PW }).session;
+  const r = call({ action: 'staffPreviewNew', session, docs: ['기장계약서'], method: '비대면', staff: '박경준',
+    values: { 상호: '미리상사', 월보수: '300000', 기장개시월: '2027-04' } });
+  assert.equal(r.ok, true, r.message);
+  assert.deepEqual(r.docs.map((d) => d.id), ['기장계약서', '개인정보동의']);
+  assert.match(r.docs[0].html, /미리상사/);
+  assert.match(r.docs[0].html, /300,000/);
+  assert.match(r.docs[0].html, /고객 입력/);
+  assert.ok(sheet.data.slice(1).every((row) => !row[g.COLS.indexOf('상호')]));
+  assert.equal(call({ action: 'staffPreviewNew', session, docs: [], values: {} }).code, 'INVALID');
 });

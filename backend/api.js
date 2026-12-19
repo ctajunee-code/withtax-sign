@@ -64,6 +64,7 @@ function doPost(e) {
       staffForm: function (r) { return apiStaffForm_(r); }, staffCreate: function (r) { return apiStaffCreate_(r); },
       staffList: function (r) { return apiStaffList_(r); },
       staffConfirm: function (r) { return apiStaffConfirm_(r); }, staffReject: function (r) { return apiStaffReject_(r); },
+      staffPreview: function (r) { return apiStaffPreview_(r); }, staffPreviewNew: function (r) { return apiStaffPreviewNew_(r); },
       selfStart: function (r) { return apiSelfStart_(r); },
     }[req && req.action];
     if (!h) return json_(fail_('BAD_REQUEST', '잘못된 요청입니다.'));

@@ -62,7 +62,10 @@
       </fieldset>
       <label class="field">담당 직원<input id="n-staff" autocomplete="off"></label>
       <p class="err" id="n-err" role="alert"></p>
-      <button class="btn primary wide" id="n-go" type="button">계약 만들기</button>
+      <div class="nav">
+        <button class="btn" id="n-preview" type="button">미리보기</button>
+        <button class="btn primary" id="n-go" type="button">계약 만들기</button>
+      </div>
     </section>
 
     <!-- 만든 결과 -->
@@ -86,6 +89,17 @@
       <h2 class="sec-t">최근 계약 <button class="link" id="reload" type="button">새로 고침</button></h2>
       <div id="recent" class="rlist"></div>
     </section>
+  </div>
+
+  <!-- 계약서 미리보기 -->
+  <div id="prev-box" hidden>
+    <div class="prev-head">
+      <h2 class="sec-t" id="prev-t">계약서 미리보기</h2>
+      <button class="btn" id="prev-close" type="button">닫기</button>
+    </div>
+    <p class="sec-d" id="prev-d"></p>
+    <div id="prev-docs"></div>
+    <button class="btn wide" id="prev-close2" type="button">닫기</button>
   </div>
 </main>
 

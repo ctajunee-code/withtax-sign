@@ -48,6 +48,13 @@
         { no: '940569', company: '테스트상사', name: '박경준', status: '서명완료', method: '비대면', sentAt: '2026-12-18 23:10:00' },
         { no: '333444', company: '오늘상회', name: '이오늘', status: '발송대기', method: '대면', sentAt: '2026-12-19 09:00:00' }] });
       if (b.action === 'staffConfirm' || b.action === 'staffReject') return wait({ ok: true });
+      if (b.action === 'staffPreview' || b.action === 'staffPreviewNew') {
+        return tpl.then(function (t) {
+          var pv = function (h) { return h.replace(/\{\{\s*([^{}]+?)\s*\}\}/g, function (m, k) { return vals[k] != null ? vals[k] : '(고객 입력)'; }); };
+          return wait({ ok: true, no: b.no || '', company: '한빛상사', status: b.no ? '확인대기' : '', docs: [
+            { id: '기장계약서', name: '세무기장대리계약서', html: pv(t[0]) }, { id: '개인정보동의', name: '개인정보 수집·이용 동의', html: pv(t[2]) }] });
+        });
+      }
       if (b.action === 'submit') {
         window.__lastSubmit = b;
         return wait({ ok: true, downloadToken: 'dl', files: [{ doc: '기장계약서', filename: 'a.pdf' }, { doc: 'CMS동의서', filename: 'b.pdf' }] });

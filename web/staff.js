@@ -93,9 +93,10 @@
     }).join('');
     $('n-scope-box').hidden = need.indexOf('업무범위') < 0;
   }
-  $('n-go').onclick = function () {
+  // 입력한 내용 → 요청 (잘못된 칸이 있으면 null)
+  function newRequest() {
     var docs = chosenDocs();
-    if (!docs.length) { $('n-err').textContent = '보낼 문서를 1개 이상 골라 주세요.'; return; }
+    if (!docs.length) { $('n-err').textContent = '보낼 문서를 1개 이상 골라 주세요.'; return null; }
     var values = {};
     Array.prototype.forEach.call(document.querySelectorAll('#n-fields [data-nf]'), function (i) { values[i.dataset.nf] = i.value.trim(); });
     if (!$('n-scope-box').hidden) {
@@ -104,12 +105,28 @@
     }
     var staff = $('n-staff').value.trim();
     var phone = (values['휴대폰'] || '').replace(/\D/g, '');
-    if (phone && (phone.length < 10 || phone.length > 11)) { $('n-err').textContent = '휴대폰 번호를 확인해 주세요. (모르면 비워 두셔도 됩니다)'; return; }
-    var method = document.querySelector('input[name=nmethod]:checked').value;
-    store.withtax_staff_name = staff;
+    if (phone && (phone.length < 10 || phone.length > 11)) { $('n-err').textContent = '휴대폰 번호를 확인해 주세요. (모르면 비워 두셔도 됩니다)'; return null; }
     $('n-err').textContent = '';
+    return { docs: docs, values: values, method: document.querySelector('input[name=nmethod]:checked').value, staff: staff };
+  }
+  $('n-preview').onclick = function () {
+    var q = newRequest();
+    if (!q) return;
+    q.action = 'staffPreviewNew';
+    busy(true, '미리보기를 만드는 중…');
+    api(q).then(function (r) {
+      busy(false);
+      if (!r.ok) { $('n-err').textContent = r.message; return; }
+      showPreview('보내기 전 미리보기', '고객이 볼 계약서입니다. 「(고객 입력)」 칸은 고객이 채우고, 서명·날짜는 서명할 때 들어갑니다.', r.docs);
+    });
+  };
+  $('n-go').onclick = function () {
+    var q = newRequest();
+    if (!q) return;
+    store.withtax_staff_name = q.staff;
+    q.action = 'staffCreate';
     busy(true, '계약을 만드는 중…');
-    api({ action: 'staffCreate', docs: docs, values: values, method: method, staff: staff }).then(function (r) {
+    api(q).then(function (r) {
       busy(false);
       if (!r.ok) { $('n-err').textContent = r.message; return; }
       showResult(r);
@@ -150,6 +167,37 @@
   };
   $('res-new').onclick = function () { $('res-box').hidden = true; $('new-box').hidden = false; window.scrollTo(0, 0); };
 
+  // ---------- 미리보기 ----------
+  var prevY = 0;
+  function showPreview(title, desc, docs) {
+    prevY = window.scrollY;
+    $('prev-t').textContent = title;
+    $('prev-d').textContent = desc;
+    $('prev-docs').innerHTML = docs.map(function (d) {
+      return '<div class="card doc-card"><p class="prev-name">' + L.esc(d.name) + '</p><div class="doc-view">' + d.html + '</div></div>';
+    }).join('');
+    $('v-main').hidden = true;
+    $('prev-box').hidden = false;
+    window.scrollTo(0, 0);
+  }
+  function closePreview() {
+    $('prev-box').hidden = true;
+    $('v-main').hidden = false;
+    window.scrollTo(0, prevY);
+  }
+  $('prev-close').onclick = closePreview;
+  $('prev-close2').onclick = closePreview;
+  function previewNo(no) {
+    busy(true, '계약서를 불러오는 중…');
+    api({ action: 'staffPreview', no: no }).then(function (r) {
+      busy(false);
+      if (!r.ok) { alert(r.message); return; }
+      var desc = r.status === '확인대기' ? '고객이 입력하고 서명한 그대로입니다. 직인은 확정할 때 찍힙니다.'
+        : '현재 상태: ' + r.status + ' · 고객이 입력할 칸은 「(고객 입력)」으로 보입니다.';
+      showPreview((r.company || '(상호 없음)') + ' · ' + r.no, desc, r.docs);
+    });
+  }
+
   // ---------- 목록 ----------
   var TAG = { 확인대기: 'warn', 서명완료: 'ok', 반려: 'bad', 발송대기: '', 열람: 'on' };
   function loadList() {
@@ -166,21 +214,28 @@
           '<dl class="pi-d"><dt>대표자</dt><dd>' + L.esc(x.name) + ' · ' + L.esc(x.phone) + '</dd>' +
           '<dt>사업자번호</dt><dd>' + L.esc(x.bizNo) + '</dd><dt>월 보수</dt><dd>' + feeLine + '</dd>' +
           '<dt>업무 범위</dt><dd>' + L.esc(x.scope || '-') + '</dd><dt>서명</dt><dd>' + L.esc(x.signedAt) + '</dd></dl>' +
+          '<button class="btn wide" data-act="view" type="button">계약서 보기</button>' +
           '<div class="nav"><button class="btn danger" data-act="reject" type="button">반려</button>' +
           '<button class="btn primary" data-act="confirm" type="button">확정하고 계약서 보내기</button></div></div>';
       }).join('');
       $('recent').innerHTML = r.items.length ? r.items.map(function (x) {
         return '<div class="ritem"><div><b>' + L.esc(x.company) + '</b> <span class="muted">' + L.esc(x.name) + '</span>' +
           '<div class="muted small-t">' + L.esc(x.no) + ' · ' + L.esc(x.method) + ' · ' + L.esc((x.sentAt || '').slice(0, 16)) + '</div></div>' +
-          '<span class="tag ' + (TAG[x.status] || '') + '">' + L.esc(x.status || '-') + '</span></div>';
+          '<span class="r-r"><button class="link" data-view="' + L.esc(x.no) + '" type="button">보기</button>' +
+          '<span class="tag ' + (TAG[x.status] || '') + '">' + L.esc(x.status || '-') + '</span></span></div>';
       }).join('') : '<p class="muted">아직 계약이 없습니다.</p>';
     });
   }
   $('reload').onclick = loadList;
+  $('recent').onclick = function (e) {
+    var b = e.target.closest('button[data-view]');
+    if (b) previewNo(b.dataset.view);
+  };
   $('pend-list').onclick = function (e) {
     var b = e.target.closest('button[data-act]');
     if (!b) return;
     var no = b.closest('.pitem').dataset.no;
+    if (b.dataset.act === 'view') { previewNo(no); return; }
     if (b.dataset.act === 'confirm') {
       if (!window.confirm('이 계약을 확정할까요? 직인이 찍힌 계약서가 만들어지고 고객에게 메일로 갑니다.')) return;
       busy(true, '계약서를 만드는 중… (10초 정도 걸려요)');

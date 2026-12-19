@@ -105,7 +105,9 @@ test('snapshot freezes values: sheet edit after link does not change open view',
 test('date cells from Sheets become YYYY-MM (월 fields) or YYYY-MM-DD', () => {
   const { g } = setup({ 기장개시월: new Date('2026-12-31T15:00:00Z') });
   const r = g.createLinkForRow(2, NOW);
-  assert.equal(g.getContractBy('no', r.no).snapshot.values.기장개시월, '2027-01');
+  assert.equal(g.getContractBy('no', r.no).snapshot.values.기장개시월, '2027년 1월');
   assert.equal(g.cellText(new Date('2027-03-04T15:00:00Z'), '계약일'), '2027-03-05');
-  assert.equal(g.cellText(' 2027-01 ', '기장개시월'), '2027-01');
+  assert.equal(g.cellText(' 2027-01 ', '기장개시월'), '2027년 1월');
+  assert.equal(g.cellText(new Date('2027-02-28T15:00:00Z'), '기장개시월'), '2027년 3월');
+  assert.equal(g.cellText('2027년 3월', '기장개시월'), '2027년 3월');
 });

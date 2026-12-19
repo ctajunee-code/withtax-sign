@@ -235,3 +235,11 @@ footer .ftin { max-width: 760px; }
 .ritem:first-child { border-top: 0; }
 .rlist > .muted { padding: 16px; margin: 0; }
 body.staff .nav { position: static; margin: 0; padding: 0; box-shadow: none; border: 0; background: none; }
+
+/* 직원 화면 미리보기 */
+.prev-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.prev-name { font-size: 13px; font-weight: 700; color: var(--muted); margin: 0 0 10px; }
+#prev-docs .doc-card { margin-bottom: 14px; }
+#prev-docs .doc-view img[alt="서명"] { max-height: 70px; vertical-align: middle; }
+.pitem > .btn.wide { margin: 4px 0 8px; }
+.ritem .r-r { display: inline-flex; align-items: center; gap: 10px; flex-shrink: 0; }

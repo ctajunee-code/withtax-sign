@@ -17,7 +17,7 @@ function staffHash_(salt, pw) {
 // 비밀번호 저장 (원문은 저장하지 않음). 바꾸면 기존 로그인은 모두 끝남.
 function setStaffPassword_(pw) {
   pw = String(pw || '');
-  if (pw.length < 8) throw new Error('비밀번호는 8자 이상으로 정해 주세요.');
+  if (pw.length < 6) throw new Error('비밀번호는 6자 이상으로 정해 주세요. (숫자 6자리도 됩니다)');
   var p = PropertiesService.getScriptProperties();
   var salt = newToken(gsRandBytes);
   var ver = (Number(JSON.parse(p.getProperty('staffPw') || '{}').ver) || 0) + 1;
@@ -28,7 +28,7 @@ function setStaffPassword_(pw) {
 // 시트 메뉴: 직원 비밀번호 정하기
 function setStaffPasswordMenu() {
   var ui = SpreadsheetApp.getUi();
-  var r = ui.prompt('직원 비밀번호 정하기', 'sign.withtax.co.kr/staff 에 들어갈 때 쓸 비밀번호 (8자 이상)', ui.ButtonSet.OK_CANCEL);
+  var r = ui.prompt('직원 비밀번호 정하기', 'sign.withtax.co.kr/staff 에 들어갈 때 쓸 비밀번호 (6자 이상, 숫자 6자리도 됨)', ui.ButtonSet.OK_CANCEL);
   if (r.getSelectedButton() !== ui.Button.OK) return;
   try {
     setStaffPassword_(r.getResponseText());

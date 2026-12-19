@@ -52,7 +52,9 @@ test('password is stored hashed, never in plain text', () => {
 
 test('short password is refused', () => {
   const { g } = setup();
-  assert.throws(() => g.setStaffPassword_('1234567'), /8자/);
+  assert.throws(() => g.setStaffPassword_('12345'), /6자/);
+  g.setStaffPassword_('123456');
+  assert.equal(call(g, { action: 'staffLogin', password: '123456' }).ok, true);
 });
 
 test('login fails before a password is set', () => {

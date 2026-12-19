@@ -48,9 +48,10 @@ test('대면 link has f=1 and same-day expiry', () => {
   assert.equal(g.getContractBy('no', r.no).expiresAt, '2026-12-18T14:59:59.000Z');
 });
 
-test('missing staff fields are named', () => {
-  const { g } = setup({ 월보수: '', 담당직원: '' });
-  assert.throws(() => g.createLinkForRow(2, NOW), /월보수.*담당직원|담당직원.*월보수/);
+test('blank info fields are allowed (no business number)', () => {
+  const { g } = setup({ 상호: '', 사업자번호: '', 대표자: '', 휴대폰: '', 월보수: '', 기장개시월: '', 업무범위: '', 담당직원: '' });
+  const r = g.createLinkForRow(2, NOW);
+  assert.ok(r.no);
 });
 
 test('no document checked', () => {

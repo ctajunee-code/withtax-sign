@@ -13,8 +13,12 @@ test('validLast4', () => {
 });
 
 test('validateInputs returns blank field names', () => {
-  assert.deepEqual(L.validateInputs(['소재지', '계좌번호'], { 소재지: ' ' }), ['소재지', '계좌번호']);
+  assert.deepEqual(L.validateInputs(['예금주', '계좌번호'], { 예금주: ' ' }), ['예금주', '계좌번호']);
   assert.deepEqual(L.validateInputs(['소재지'], { 소재지: '서울' }), []);
+});
+
+test('validateInputs lets 소재지 and 월보수 stay blank', () => {
+  assert.deepEqual(L.validateInputs(['월보수', '소재지', '예금주'], {}), ['예금주']);
 });
 
 test('isSignatureEmpty', () => {

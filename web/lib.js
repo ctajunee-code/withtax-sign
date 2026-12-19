@@ -14,8 +14,9 @@
 
   function validLast4(s) { return /^\d{4}$/.test(String(s == null ? '' : s).trim()); }
 
+  var OPTIONAL = ['소재지', '월보수']; // 사업장·보수가 정해지지 않은 고객도 진행 가능
   function validateInputs(fields, inputs) {
-    return fields.filter(function (f) { return !String(inputs[f] == null ? '' : inputs[f]).trim(); });
+    return fields.filter(function (f) { return OPTIONAL.indexOf(f) < 0 && !String(inputs[f] == null ? '' : inputs[f]).trim(); });
   }
 
   function isSignatureEmpty(strokes) {

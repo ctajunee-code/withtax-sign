@@ -90,18 +90,13 @@
   $('l-back').onclick = function () { show('s-home'); };
   $('sf-back').onclick = function () { show('s-home'); };
   $('sf-go').onclick = function () {
-    var values = {}, missing = [];
-    Array.prototype.forEach.call(document.querySelectorAll('#s-self [data-sv]'), function (i) {
-      values[i.dataset.sv] = i.value.trim();
-      var empty = !values[i.dataset.sv];
-      i.classList.toggle('bad', empty);
-      if (empty) missing.push(i.parentNode.firstChild.textContent.trim());
-    });
+    var values = {};
+    Array.prototype.forEach.call(document.querySelectorAll('#s-self [data-sv]'), function (i) { values[i.dataset.sv] = i.value.trim(); });
     var docs = Array.prototype.filter.call(document.querySelectorAll('input[name=sdoc]'), function (c) { return c.checked; }).map(function (c) { return c.value; });
     var scope = Array.prototype.filter.call(document.querySelectorAll('input[name=scope]'), function (c) { return c.checked; }).map(function (c) { return c.value; });
     if (!docs.length) { $('sf-err').textContent = '작성할 문서를 1개 이상 골라 주세요.'; return; }
-    if (missing.length) { $('sf-err').textContent = '빈 칸을 채워 주세요: ' + missing.join(', '); return; }
-    if (docs.indexOf('기장계약서') >= 0 && !scope.length) { $('sf-err').textContent = '맡길 업무를 1개 이상 골라 주세요.'; return; }
+    var phone = values['휴대폰'].replace(/\D/g, '');
+    if (phone && (phone.length < 10 || phone.length > 11)) { $('sf-err').textContent = '휴대폰 번호를 확인해 주세요. (모르면 비워 두셔도 됩니다)'; return; }
     values['업무범위'] = L.scopeText(scope);
     $('sf-err').textContent = '';
     busy(true, '계약서를 준비하는 중…');

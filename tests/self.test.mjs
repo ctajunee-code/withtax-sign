@@ -174,9 +174,10 @@ const SELF = {
 
 test('selfStart checks fields and writes nothing to the sheet', () => {
   const { call, g, sheet } = setup();
-  const bad = call({ ...SELF, values: { ...SELF.values, 상호: '' } });
+  const bad = call({ ...SELF, docs: [] });
   assert.equal(bad.code, 'INVALID');
-  assert.match(bad.message, /상호/);
+  const blank = call({ ...SELF, values: { 상호: '', 사업자번호: '', 대표자: '', 휴대폰: '', 월보수: '', 기장개시월: '', 업무범위: '' } });
+  assert.equal(blank.ok, true, blank.message);
   const r = call(SELF);
   assert.equal(r.ok, true, r.message);
   assert.ok(r.selfTicket);

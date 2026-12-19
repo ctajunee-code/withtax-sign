@@ -44,11 +44,10 @@ function buildSnapshot_(o, opts) {
     templates[d] = { name: t.name, version: t.version, html: t.html, customerFields: t.customerFields, consents: t.consents };
     t.staffFields.forEach(function (f) { if (staffFields.indexOf(f) < 0) staffFields.push(f); });
   });
-  var missing = staffFields.filter(function (f) { return !str_(o[f]).trim(); });
-  if (missing.length) throw new Error('빈 칸을 채워 주세요: ' + missing.join(', '));
+  // 정보 칸은 모두 빈칸 허용 (사업자등록이 없는 고객도 있음). 적은 휴대폰 번호만 형식 검사
   if (((opts && opts.methods) || METHODS).indexOf(str_(o['작성방식']).trim()) < 0) throw new Error('작성방식은 「비대면」 또는 「대면」으로 적어 주세요.');
   var digits = str_(o['휴대폰']).replace(/\D/g, '');
-  if (digits.length < 10 || digits.length > 11) throw new Error('휴대폰 번호를 확인해 주세요: ' + o['휴대폰']);
+  if (digits && (digits.length < 10 || digits.length > 11)) throw new Error('휴대폰 번호를 확인해 주세요: ' + o['휴대폰']);
   var values = {};
   staffFields.forEach(function (f) { if (BASE_STAFF_FIELDS.indexOf(f) < 0) values[f] = cellText(o[f], f); });
   return { docs: docs, snapshot: { values: values, templates: templates } };

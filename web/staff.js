@@ -7,7 +7,7 @@
   var store = (function () { try { return window.localStorage; } catch (e) { return {}; } })() || {};
   var KEY = 'withtax_staff_session';
   var FIELD = {
-    상호: { label: '상호' }, 사업자번호: { label: '사업자등록번호', mode: 'numeric', ph: '000-00-00000' },
+    상호: { label: '상호' }, 사업자번호: { label: '사업자등록번호', mode: 'numeric', ph: '없으면 비워 두세요' },
     대표자: { label: '대표자 이름' }, 월보수: { label: '월 보수 (원, 부가세 별도)', mode: 'numeric' },
     기장개시월: { label: '기장 시작월', type: 'month' },
   };
@@ -96,20 +96,15 @@
   $('n-go').onclick = function () {
     var docs = chosenDocs();
     if (!docs.length) { $('n-err').textContent = '보낼 문서를 1개 이상 골라 주세요.'; return; }
-    var values = {}, missing = [];
-    Array.prototype.forEach.call(document.querySelectorAll('#n-fields [data-nf]'), function (i) {
-      values[i.dataset.nf] = i.value.trim();
-      i.classList.toggle('bad', !values[i.dataset.nf]);
-      if (!values[i.dataset.nf]) missing.push(i.parentNode.firstChild.textContent.trim());
-    });
+    var values = {};
+    Array.prototype.forEach.call(document.querySelectorAll('#n-fields [data-nf]'), function (i) { values[i.dataset.nf] = i.value.trim(); });
     if (!$('n-scope-box').hidden) {
       var scope = Array.prototype.filter.call(document.querySelectorAll('input[name=nscope]'), function (c) { return c.checked; }).map(function (c) { return c.value; });
-      if (!scope.length) missing.push('업무 범위');
       values['업무범위'] = L.scopeText(scope);
     }
     var staff = $('n-staff').value.trim();
-    if (!staff) missing.push('담당 직원');
-    if (missing.length) { $('n-err').textContent = '빈 칸을 채워 주세요: ' + missing.join(', '); return; }
+    var phone = (values['휴대폰'] || '').replace(/\D/g, '');
+    if (phone && (phone.length < 10 || phone.length > 11)) { $('n-err').textContent = '휴대폰 번호를 확인해 주세요. (모르면 비워 두셔도 됩니다)'; return; }
     var method = document.querySelector('input[name=nmethod]:checked').value;
     store.withtax_staff_name = staff;
     $('n-err').textContent = '';

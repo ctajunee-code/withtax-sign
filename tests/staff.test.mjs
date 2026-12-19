@@ -137,12 +137,17 @@ test('second create goes to the next empty row', () => {
   assert.doesNotMatch(b.url, /f=1/);
 });
 
-test('staffCreate with missing fields writes nothing and names the fields', () => {
+test('staffCreate accepts all-blank info (no business number)', () => {
+  const { g } = setup();
+  const r = call(g, { action: 'staffCreate', session: login(g), ...FORM, staff: '', values: { 상호: '', 사업자번호: '', 대표자: '', 휴대폰: '', 월보수: '', 기장개시월: '', 업무범위: '' } });
+  assert.equal(r.ok, true, r.message);
+});
+
+test('staffCreate still checks a phone number that was typed', () => {
   const { g, ss } = setup();
-  const r = call(g, { action: 'staffCreate', session: login(g), ...FORM, values: { ...FORM.values, 월보수: '' } });
-  assert.equal(r.ok, false);
+  const r = call(g, { action: 'staffCreate', session: login(g), ...FORM, values: { ...FORM.values, 휴대폰: '1234' } });
   assert.equal(r.code, 'INVALID');
-  assert.match(r.message, /월보수/);
+  assert.match(r.message, /휴대폰/);
   assert.equal(ss.sheets['계약목록'].data[1][g.COLS.indexOf('상호')], '');
 });
 

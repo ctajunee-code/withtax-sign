@@ -185,7 +185,14 @@ function requiredConsents_(c) {
   return out;
 }
 
+// 고객 입력칸 중 비워도 되는 것 (사업장이 없는 고객)
+var OPTIONAL_FIELDS = ['소재지'];
+
 function requiredFields_(c) {
+  return customerFields_(c).filter(function (k) { return OPTIONAL_FIELDS.indexOf(k) < 0; });
+}
+
+function customerFields_(c) {
   var tpls = (c.snapshot && c.snapshot.templates) || {};
   var out = [];
   c.docs.forEach(function (d) {
@@ -227,7 +234,7 @@ function apiSubmit_(req) {
     var email = String(req.email || '').trim();
     if (email && !EMAIL_RE.test(email)) return fail_('INVALID_EMAIL', '이메일 주소를 확인해 주세요. (받지 않으시려면 비워 두세요)');
     var clean = {};
-    requiredFields_(c).forEach(function (k) { clean[k] = String(inputs[k]).trim(); });
+    customerFields_(c).forEach(function (k) { clean[k] = String(inputs[k] == null ? '' : inputs[k]).trim(); });
     // 보수: 고객이 고쳤으면 직원 확인 후 확정
     var feeBefore = String(((c.snapshot || {}).values || {})['월보수'] || '').replace(/\D/g, '');
     var changed = false;

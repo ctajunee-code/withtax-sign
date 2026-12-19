@@ -166,10 +166,17 @@ test('submit via lookup ticket', () => {
 test('submit missing consent or field or signature', () => {
   const { call } = setup([row()]);
   assert.equal(call(goodSubmit({ consents: { contract: true, cms: false, privacy: true } })).code, 'CONSENT_REQUIRED');
-  const f = call(goodSubmit({ inputs: { 소재지: ' ', 예금주: '홍길동', 계좌번호: '1' } }));
+  const f = call(goodSubmit({ inputs: { 소재지: '서울', 예금주: ' ', 계좌번호: '1' } }));
   assert.equal(f.code, 'FIELD_REQUIRED');
-  assert.deepEqual(f.fields, ['소재지']);
+  assert.deepEqual(f.fields, ['예금주']);
   assert.equal(call(goodSubmit({ signaturePng: 'data:image/png;base64,' })).code, 'SIGNATURE_REQUIRED');
+});
+
+test('소재지 may be left blank (no business address)', () => {
+  const { call, finished } = setup([row()]);
+  const r = call(goodSubmit({ inputs: { 예금주: '홍길동', 계좌번호: '110-123-456789' } }));
+  assert.equal(r.ok, true, r.message);
+  assert.equal(finished[0].inputs.소재지, '');
 });
 
 test('download returns file and expires after 30 days', () => {

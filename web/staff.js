@@ -87,7 +87,7 @@
     fields.splice(Math.min(3, fields.length), 0, '휴대폰');
     $('n-fields').innerHTML = fields.map(function (f) {
       var m = f === '휴대폰' ? { label: '고객 휴대폰', mode: 'tel', ph: '010-0000-0000' } : (FIELD[f] || { label: f });
-      return '<label class="field">' + L.esc(m.label) + '<input data-nf="' + L.esc(f) + '"' + (m.type ? ' type="' + m.type + '"' : '') +
+      return '<label class="field">' + L.esc(m.label) + '<input data-nf="' + L.esc(f) + '"' + (m.type ? ' type="' + m.type + '"' + (m.type === 'month' ? ' min="2000-01" max="2099-12"' : '') : '') +
         (m.mode ? ' inputmode="' + m.mode + '"' : '') + (m.ph ? ' placeholder="' + L.esc(m.ph) + '"' : '') +
         ' value="' + L.esc(keep[f] || '') + '" autocomplete="off"></label>';
     }).join('');

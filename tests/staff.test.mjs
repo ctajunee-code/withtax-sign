@@ -173,3 +173,11 @@ test('staffList shows newest contracts first', () => {
   assert.equal(r.items[0].status, '발송대기');
   assert.ok(!('token' in r.items[0]));
 });
+
+test('staffCreate for 카카오톡 without a phone is refused and writes nothing', () => {
+  const { g, ss } = setup();
+  const r = call(g, { action: 'staffCreate', session: login(g), ...FORM, method: '비대면', values: { ...FORM.values, 휴대폰: '' } });
+  assert.equal(r.code, 'INVALID');
+  assert.match(r.message, /휴대폰/);
+  assert.equal(ss.sheets['계약목록'].data[1][g.COLS.indexOf('상호')], '');
+});

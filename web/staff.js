@@ -94,7 +94,7 @@
     $('n-scope-box').hidden = need.indexOf('업무범위') < 0;
   }
   // 입력한 내용 → 요청 (잘못된 칸이 있으면 null)
-  function newRequest() {
+  function newRequest(preview) {
     var docs = chosenDocs();
     if (!docs.length) { $('n-err').textContent = '보낼 문서를 1개 이상 골라 주세요.'; return null; }
     var values = {};
@@ -105,12 +105,18 @@
     }
     var staff = $('n-staff').value.trim();
     var phone = (values['휴대폰'] || '').replace(/\D/g, '');
-    if (phone && (phone.length < 10 || phone.length > 11)) { $('n-err').textContent = '휴대폰 번호를 확인해 주세요. (모르면 비워 두셔도 됩니다)'; return null; }
-    $('n-err').textContent = '';
-    return { docs: docs, values: values, method: document.querySelector('input[name=nmethod]:checked').value, staff: staff };
+    var method = document.querySelector('input[name=nmethod]:checked').value;
+    var phoneBox = document.querySelector('#n-fields [data-nf="휴대폰"]');
+    var phoneErr = '';
+    if (!phone && method === '비대면' && !preview) phoneErr = '카카오톡으로 보내려면 고객 휴대폰 번호를 넣어 주세요. 고객이 번호 뒷자리로 계약서를 엽니다. (번호를 모르면 「만나서 바로 서명」을 골라 주세요)';
+    else if (phone && (phone.length < 10 || phone.length > 11)) phoneErr = '휴대폰 번호를 확인해 주세요.';
+    phoneBox.classList.toggle('bad', !!phoneErr);
+    $('n-err').textContent = phoneErr;
+    if (phoneErr) { phoneBox.focus(); return null; }
+    return { docs: docs, values: values, method: method, staff: staff };
   }
   $('n-preview').onclick = function () {
-    var q = newRequest();
+    var q = newRequest(true);
     if (!q) return;
     q.action = 'staffPreviewNew';
     busy(true, '미리보기를 만드는 중…');

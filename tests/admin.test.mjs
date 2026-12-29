@@ -49,9 +49,14 @@ test('대면 link has f=1 and same-day expiry', () => {
 });
 
 test('blank info fields are allowed (no business number)', () => {
-  const { g } = setup({ 상호: '', 사업자번호: '', 대표자: '', 휴대폰: '', 월보수: '', 기장개시월: '', 업무범위: '', 담당직원: '' });
+  const { g } = setup({ 상호: '', 사업자번호: '', 대표자: '', 휴대폰: '', 월보수: '', 기장개시월: '', 업무범위: '', 담당직원: '', 작성방식: '대면' });
   const r = g.createLinkForRow(2, NOW);
   assert.ok(r.no);
+});
+
+test('비대면 needs a phone number (the customer opens it with the last 4 digits)', () => {
+  assert.throws(() => setup({ 휴대폰: '' }).g.createLinkForRow(2, NOW), /카카오톡.*휴대폰/);
+  assert.ok(setup({ 휴대폰: '', 작성방식: '대면' }).g.createLinkForRow(2, NOW).no);
 });
 
 test('no document checked', () => {

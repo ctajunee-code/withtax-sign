@@ -266,3 +266,8 @@ test('lookup still prefers an open contract over a signed one', () => {
   const r = call({ action: 'lookup', name: '홍길동', last4: '2222' });
   assert.equal(r.ok, true, r.message);
 });
+
+test('a 비대면 contract without a phone never opens with blank digits', () => {
+  const { call } = setup([row({ 휴대폰: '' })]);
+  assert.equal(call({ action: 'open', token: 'TOK1', last4: '' }).code, 'WRONG_LAST4');
+});

@@ -277,7 +277,7 @@ function apiStaffPreviewNew_(req) {
   var o = rowFromInput_(req, String(req.method || '').trim(), String(req.staff || '').trim());
   var built;
   try {
-    built = buildSnapshot_(o);
+    built = buildSnapshot_(o, { preview: true });
     return { ok: true, docs: previewDocs_({ docs: built.docs, snapshot: built.snapshot }, null, '', null) };
   } catch (e) {
     return fail_('INVALID', String(e.message || e));

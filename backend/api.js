@@ -87,7 +87,8 @@ function checkOpen_(c) {
 // 링크(토큰) 접속 시 뒷자리 확인. 성공이면 null.
 function verifyTokenLast4_(c, l4, device) {
   if (c.method === '대면') return null;
-  if (String(l4 || '') === last4(c.phone)) {
+  var want = last4(c.phone);
+  if (want.length === 4 && String(l4 || '') === want) {
     if (c.failCount) updateContract(c.no, { 실패횟수: 0 });
     return null;
   }

@@ -4,6 +4,13 @@ import crypto from 'node:crypto';
 export function fakeSpreadsheet(tabs = {}) {
   const sheets = {};
   function makeSheet(name, data) {
+    const formats = {}; // '행,열' → 표시 형식
+    // 실제 시트처럼: 「040274」는 숫자 40274가 된다. 칸이 텍스트('@')이거나 '로 시작하면 글자 그대로
+    const typed = (v, r, c) => {
+      if (typeof v !== 'string') return v;
+      if (v[0] === "'") return v.slice(1);
+      return /^0\d+$/.test(v) && formats[r + ',' + c] !== '@' ? Number(v) : v;
+    };
     const s = {
       name, data,
       insertedCheckboxes: [],
@@ -16,12 +23,13 @@ export function fakeSpreadsheet(tabs = {}) {
           Array.from({ length: w }, (_, j) => ((s.data[r - 1 + i] || [])[c - 1 + j] ?? ''))),
         setValues: (vals) => vals.forEach((row, i) => row.forEach((v, j) => {
           while (s.data.length < r + i) s.data.push([]);
-          s.data[r - 1 + i][c - 1 + j] = v;
+          s.data[r - 1 + i][c - 1 + j] = typed(v, r + i, c + j);
         })),
-        setValue: (v) => { while (s.data.length < r) s.data.push([]); s.data[r - 1][c - 1] = v; },
+        setValue: (v) => { while (s.data.length < r) s.data.push([]); s.data[r - 1][c - 1] = typed(v, r, c); },
+        setNumberFormat: (f) => { for (let i = 0; i < h; i++) for (let j = 0; j < w; j++) formats[(r + i) + ',' + (c + j)] = f; },
         insertCheckboxes: () => { s.insertedCheckboxes.push([r, c, h, w]); },
       }),
-      appendRow: (row) => { s.data.push(row.slice()); },
+      appendRow: (row) => { s.data.push(row.map((v, j) => typed(v, s.data.length + 1, j + 1))); },
       deleteRow: (r) => { s.data.splice(r - 1, 1); },
       setFrozenRows: () => {},
       hideColumns: () => {},

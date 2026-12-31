@@ -29,6 +29,7 @@ function rowObject_(rowNo) {
 
 function setRow_(rowNo, patch) {
   var s = tab_(TAB_CONTRACTS);
+  if ('계약번호' in patch) keepNoText_(rowNo);
   Object.keys(patch).forEach(function (k) { s.getRange(rowNo, COLS.indexOf(k) + 1).setValue(patch[k]); });
 }
 

@@ -116,3 +116,14 @@ test('date cells from Sheets become YYYY-MM (월 fields) or YYYY-MM-DD', () => {
   assert.equal(g.cellText(new Date('2027-02-28T15:00:00Z'), '기장개시월'), '2027년 3월');
   assert.equal(g.cellText('2027년 3월', '기장개시월'), '2027년 3월');
 });
+
+test('a contract number starting with 0 keeps the 0 in 계약목록 and 기록', () => {
+  const { g, ss, sheet } = setup();
+  g.newContractNo = () => '040274';
+  assert.equal(g.createLinkForRow(2, NOW).no, '040274');
+  assert.equal(sheet.data[1][0], '040274');
+  assert.equal(ss.sheets['기록'].data.at(-1)[1], '040274');
+  sheet.data[1][0] = 40274; // 예전에 0이 빠진 행도 「다시 보내기」 하면 바로잡힘
+  g.resendRow(2, NOW);
+  assert.equal(sheet.data[1][0], '040274');
+});

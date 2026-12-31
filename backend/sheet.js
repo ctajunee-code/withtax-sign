@@ -141,6 +141,11 @@ function readSettings() {
   };
 }
 
+// 계약번호 칸을 텍스트로: 「040274」의 앞 0이 빠지지 않게
+function keepNoText_(rowNo) {
+  tab_(TAB_CONTRACTS).getRange(rowNo, COLS.indexOf('계약번호') + 1).setNumberFormat('@');
+}
+
 function logEvent(kind, no, detail, now) {
-  tab_(TAB_LOG).appendRow([fmtKst(now || new Date()), no || '', kind, JSON.stringify(detail || {})]);
+  tab_(TAB_LOG).appendRow([fmtKst(now || new Date()), no ? "'" + no : '', kind, JSON.stringify(detail || {})]);
 }

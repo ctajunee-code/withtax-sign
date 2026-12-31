@@ -181,3 +181,9 @@ test('staffCreate for 카카오톡 without a phone is refused and writes nothing
   assert.match(r.message, /휴대폰/);
   assert.equal(ss.sheets['계약목록'].data[1][g.COLS.indexOf('상호')], '');
 });
+
+test('writeRow_ keeps a contract number starting with 0', () => {
+  const { g, ss } = setup();
+  const row = g.writeRow_({ 계약번호: '040274', 상호: '한빛상사' });
+  assert.equal(ss.sheets['계약목록'].data[row - 1][0], '040274');
+});

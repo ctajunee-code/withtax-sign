@@ -144,6 +144,7 @@ function rowFromInput_(req, method, staff) {
 
 function writeRow_(o) {
   var row = firstEmptyRow_();
+  keepNoText_(row);
   tab_(TAB_CONTRACTS).getRange(row, 1, 1, COLS.length).setValues([COLS.map(function (c) { return o[c] === undefined ? '' : o[c]; })]);
   SpreadsheetApp.flush();
   return row;
